@@ -86,7 +86,6 @@ const TABLES = [
   "rateLimit",
   "recent_search",
   "recurrence_generation",
-  "saved_view",
   "session",
   "task",
   "task_assignee",
@@ -834,17 +833,6 @@ for (const [index, person] of staffAll.entries()) {
   });
   await ins("favorite_task", {
     taskId: pick(tasks, index * 3).id,
-    userId: person.id,
-  });
-  await ins("saved_view", {
-    filters: J([{ field: "status", op: "in", values: ["todo", "progress"] }]),
-    groupBy: "status",
-    id: id(),
-    isShared: index % 2 === 0,
-    name: `${person.name.split(" ")[0]} open work`,
-    projectId: index % 2 ? pick(projects, index).id : null,
-    sort: J({ direction: "asc", field: "dueDate" }),
-    type: pick(["board", "list", "table", "calendar", "timeline"], index),
     userId: person.id,
   });
 }
