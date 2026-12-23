@@ -1,5 +1,5 @@
-import { WorkspaceEmptyState } from "@/components/workspace/workspace-empty-state";
+import { PendingDomainScreen } from "@/features/navigation/pending-domain-screen";
 
 export default function DetailRoute() {
-  return <WorkspaceEmptyState message="Details arrive with the live API routes." title="Detail" />;
+  return <PendingDomainScreen title="Project" />;
 }

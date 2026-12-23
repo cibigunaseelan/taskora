@@ -5,11 +5,6 @@ import { Offline } from "@/errors";
 import { SearchScreen } from "@/features/workspace/domain-list-screen";
 import { renderWithTheme } from "../components/support/theme";
 
-jest.mock("@/features/navigation/workspace-tabs", () => {
-  const React = require("react");
-  return { WorkspaceTabShell: ({ children }: { readonly children: React.ReactNode }) => React.createElement(React.Fragment, null, children) };
-});
-
 it("shows search failures in a toast", async () => {
   const user = userEvent.setup();
   await renderWithTheme(<SearchScreen onHit={() => null} search={() => Effect.fail(new Offline())} />);

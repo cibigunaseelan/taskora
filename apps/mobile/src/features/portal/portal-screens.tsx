@@ -19,11 +19,12 @@ import {
   REPORT_IMPACTS,
   type ReportDraft,
 } from "@/features/portal/report-form";
+import { sentenceCase } from "@/features/workspace/display-text";
 import { useApi, useApiMutation, useApiQuery, useKeys } from "@/runtime/api-hooks";
 import { portalKeys } from "@/runtime/query-keys";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { spacing, theme } from "@/theme/tokens.generated";
+import { spacing, theme } from "@/theme/native-theme";
 
 interface ReportSubmission {
   readonly api: NonNullable<ReturnType<typeof useApi>>;
@@ -115,20 +116,20 @@ export const PortalNewBugScreen = ({ onDone }: { readonly onDone: () => void }) 
           onChange={(pageUrl) => change({ pageUrl })}
           value={draft.pageUrl}
         />
-        <Text style={[typeStyle("sm", { weight: 500 }), { color: palette.text }]}>Impact</Text>
+        <Text style={[typeStyle("sm", { weight: 500 }), styles.choiceLabel, { color: palette.text2 }]}>Impact</Text>
         <View style={styles.choices}>
           {REPORT_IMPACTS.map((impact) => (
             <WorkspaceChip
               accessibilityLabel={`Impact ${impact}`}
               color="gray"
               key={impact}
-              label={impact}
+              label={sentenceCase(impact)}
               onPress={() => change({ impact })}
               selected={draft.impact === impact}
             />
           ))}
         </View>
-        <Text style={[typeStyle("sm", { weight: 500 }), { color: palette.text }]}>Project</Text>
+        <Text style={[typeStyle("sm", { weight: 500 }), styles.choiceLabel, { color: palette.text2 }]}>Project</Text>
         {/* Bones reserve the chip row while projects load, so Send report does not jump. */}
         <WorkspaceLoadingRegion isLoading={projectsLoading} label="Loading projects">
           <SkelterProjectChips
@@ -189,10 +190,15 @@ const Field = (props: {
 );
 
 const styles = StyleSheet.create({
+  choiceLabel: {
+    // Lines up with the field labels above.
+    paddingHorizontal: spacing.s4,
+  },
   choices: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: spacing.s2,
+    columnGap: spacing.s2,
+    rowGap: spacing.s3,
   },
   form: {
     gap: spacing.s4,

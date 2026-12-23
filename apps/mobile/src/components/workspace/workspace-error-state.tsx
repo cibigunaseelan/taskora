@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { Match } from "effect";
 
-import { WorkspaceButton } from "@/components/workspace/workspace-button";
+import { WorkspaceEmptyState } from "@/components/workspace/workspace-empty-state";
 import { useErrorToast } from "@/components/workspace/error-toast-provider";
 import { type AppFailure } from "@/errors";
 
@@ -41,8 +41,6 @@ export const WorkspaceErrorState = ({ failure, onRetry }: WorkspaceErrorStatePro
   );
 
   return onRetry === undefined ? null : (
-        <WorkspaceButton onPress={onRetry} size="sm" variant="secondary">
-          Try again
-        </WorkspaceButton>
+    <WorkspaceEmptyState action={{ label: "Try again", onPress: onRetry }} title="This did not load" />
   );
 };

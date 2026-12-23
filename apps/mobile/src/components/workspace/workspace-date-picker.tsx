@@ -7,7 +7,7 @@ import { WorkspaceSheet } from "@/components/workspace/workspace-sheet";
 import { WorkspaceButton } from "@/components/workspace/workspace-button";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 export interface WorkspaceDatePickerProps {
   readonly label: string;
@@ -60,7 +60,7 @@ export const WorkspaceDatePicker = ({
         onPress={openSheet}
         style={[
           styles.trigger,
-          { backgroundColor: palette.sunken, borderColor: palette.border },
+          { backgroundColor: palette.surface, borderColor: palette.border },
         ]}
       >
         <Text
@@ -124,11 +124,11 @@ const styles = StyleSheet.create({
   trigger: {
     alignItems: "center",
     borderRadius: radii.md,
-    borderWidth: 1,
+    borderWidth: 0.5,
     flexDirection: "row",
     gap: spacing.s2,
     justifyContent: "space-between",
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.s3,
   },
 });

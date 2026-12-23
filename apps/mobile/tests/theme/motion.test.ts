@@ -3,8 +3,24 @@ import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
 import { Haptics, makeHapticsStub } from "@/services/haptics";
-import { appMotion, parseCubicBezier } from "@/theme/motion";
+import { appMotion, parseCubicBezier, springOf, springs } from "@/theme/motion";
 import { motion } from "@/theme/tokens.generated";
+
+describe("the springs", () => {
+  const ratio = ({ damping, mass, stiffness }: { damping: number; mass: number; stiffness: number }) =>
+    damping / (2 * Math.sqrt(stiffness * mass));
+
+  it("turns a damping ratio into a damping coefficient", () => {
+    expect(ratio(springOf(400, 1))).toBeCloseTo(1, 5);
+    expect(ratio(springOf(400, 0.5))).toBeCloseTo(0.5, 5);
+  });
+
+  it("only lets the tab lens and the completion pop overshoot", () => {
+    const lively = Object.entries(springs).filter(([, spring]) => ratio(spring) < 0.999);
+
+    expect(lively.map(([name]) => name).toSorted()).toEqual(["lens", "pop"]);
+  });
+});
 
 describe("the motion vocabulary", () => {
   it("parses the generated cubic-bezier tokens", () => {

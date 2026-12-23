@@ -7,9 +7,11 @@ import { WorkspaceButton } from "@/components/workspace/workspace-button";
 import { WorkspaceField } from "@/components/workspace/workspace-field";
 import { useErrorToast } from "@/components/workspace/error-toast-provider";
 import { failureMessage } from "@/components/workspace/workspace-error-state";
+import { RiseIn } from "@/components/workspace/workspace-motion";
 import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { WorkspaceTextInput } from "@/components/workspace/workspace-text-input";
 import { type AppFailure } from "@/errors";
+import { spacing } from "@/theme/native-theme";
 import type { SessionService } from "@/services/session";
 
 export interface Credentials {
@@ -95,50 +97,51 @@ export const LoginScreen = ({ session: sessionProp }: LoginScreenProps) => {
   };
 
   return (
-    <WorkspaceScreen title="Sign in">
-      <View style={styles.form}>
-        <WorkspaceField label="Email">
-          <WorkspaceTextInput
-            autoCapitalize="none"
-            autoComplete="email"
-            autoCorrect={false}
-            invalid={fieldErrors.email !== undefined}
-            keyboardType="email-address"
-            onChangeText={setEmail}
-            onSubmitEditing={() => passwordRef.current?.focus()}
-            placeholder="you@taskora.test"
-            returnKeyType="next"
-            submitBehavior="submit"
-            textContentType="username"
-            value={email}
-          />
-        </WorkspaceField>
-        <WorkspaceField label="Password">
-          <WorkspaceTextInput
-            autoCapitalize="none"
-            autoComplete="current-password"
-            autoCorrect={false}
-            invalid={fieldErrors.password !== undefined}
-            onChangeText={setPassword}
-            onSubmitEditing={submit}
-            ref={passwordRef}
-            returnKeyType="done"
-            secureTextEntry
-            textContentType="password"
-            value={password}
-          />
-        </WorkspaceField>
-        <WorkspaceButton disabled={session === null || signIn.isPending} onPress={submit}>
-          {signIn.isPending ? "Signing in" : "Sign in"}
-        </WorkspaceButton>
-      </View>
+    <WorkspaceScreen subtitle="Use your Taskora work or client account." title="Sign in">
+      <RiseIn>
+        <View style={styles.form}>
+          <WorkspaceField label="Email">
+            <WorkspaceTextInput
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              invalid={fieldErrors.email !== undefined}
+              keyboardType="email-address"
+              onChangeText={setEmail}
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              placeholder="you@taskora.test"
+              returnKeyType="next"
+              submitBehavior="submit"
+              textContentType="username"
+              value={email}
+            />
+          </WorkspaceField>
+          <WorkspaceField label="Password">
+            <WorkspaceTextInput
+              autoCapitalize="none"
+              autoComplete="current-password"
+              autoCorrect={false}
+              invalid={fieldErrors.password !== undefined}
+              onChangeText={setPassword}
+              onSubmitEditing={submit}
+              ref={passwordRef}
+              returnKeyType="done"
+              secureTextEntry
+              textContentType="password"
+              value={password}
+            />
+          </WorkspaceField>
+          <WorkspaceButton size="lg" disabled={session === null || signIn.isPending} onPress={submit}>
+            {signIn.isPending ? "Signing in" : "Sign in"}
+          </WorkspaceButton>
+        </View>
+      </RiseIn>
     </WorkspaceScreen>
   );
 };
 
 const styles = StyleSheet.create({
   form: {
-    gap: 12,
-    paddingTop: 12,
+    gap: spacing.s4,
   },
 });

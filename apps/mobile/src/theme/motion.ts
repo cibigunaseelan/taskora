@@ -41,3 +41,30 @@ export const appMotion = {
     standard: motion.dur,
   },
 } as const;
+
+export interface SpringConfig {
+  readonly damping: number;
+  readonly mass: number;
+  readonly stiffness: number;
+}
+
+/** A spring from its stiffness and damping ratio; ratio 1 settles without overshoot. */
+export const springOf = (stiffness: number, dampingRatio: number): SpringConfig => ({
+  damping: 2 * dampingRatio * Math.sqrt(stiffness),
+  mass: 1,
+  stiffness,
+});
+
+/**
+ * The app's springs. Everything settles without bounce except the two places a
+ * little life is allowed: the tab bar lens and the pop of a completed check.
+ */
+export const springs = {
+  /** Bars and rings growing to their value. */
+  fill: springOf(120, 1),
+  lens: springOf(400, 0.78),
+  pop: springOf(900, 0.5),
+  /** Touch-down feedback, quick enough to feel attached to the finger. */
+  press: springOf(1200, 1),
+  settle: springOf(400, 1),
+} as const;

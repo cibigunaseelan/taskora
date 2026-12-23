@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 
 import { WorkspaceErrorState } from "@/components/workspace/workspace-error-state";
+import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import type { AppFailure } from "@/errors";
 import { PreferencesScreen } from "@/features/preferences/preferences-screen";
 import {
@@ -37,7 +38,11 @@ export const PreferencesRoute = ({ audience }: { readonly audience: PreferenceAu
   const isLoading = api === null || keys === null || loaded.isPending;
   // Cached settings stay on screen when a background refresh fails.
   if (loaded.error !== null && loaded.data === undefined) {
-    return <WorkspaceErrorState failure={loaded.error} onRetry={() => void loaded.refetch()} />;
+    return (
+      <WorkspaceScreen title="Notifications">
+        <WorkspaceErrorState failure={loaded.error} onRetry={() => void loaded.refetch()} />
+      </WorkspaceScreen>
+    );
   }
 
   return (

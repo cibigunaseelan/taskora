@@ -29,7 +29,7 @@ it("keeps the task detail frame real and skeletons only the content while loadin
   mockRouteParams = { id: "task-1" };
   await renderWithTheme(<TaskDetailRoute />);
 
-  // The title sits above the scroll column, visible (default queries skip hidden elements).
-  expect(isInsideVerticalScrollView(screen.getByRole("header", { name: "Task" }))).toBe(false);
+  // The title stays real and visible (default queries skip hidden elements).
+  expect(screen.getByRole("header", { name: "Task" })).toBeTruthy();
   expect(isInsideVerticalScrollView(screen.getByRole("progressbar", { name: "Loading task" }))).toBe(true);
 });

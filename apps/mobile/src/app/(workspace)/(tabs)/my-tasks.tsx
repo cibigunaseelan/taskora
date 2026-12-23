@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useCallback } from "react";
 
 import { WorkspaceErrorState } from "@/components/workspace/workspace-error-state";
-import { WorkspaceTabShell } from "@/features/navigation/workspace-tabs";
+import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { MyTasksScreen, type TaskRowModel } from "@/features/tasks/task-screens";
 import { getMyWork } from "@/features/tasks/queries";
 import { useApi, useApiQuery } from "@/runtime/api-hooks";
@@ -71,16 +71,18 @@ export default function MyTasksRoute() {
   const isLoading = api === null || tasks.isPending;
   // Cached tasks stay on screen when a background refresh fails.
   if (tasks.error !== null && tasks.data === undefined) {
-    return <WorkspaceErrorState failure={tasks.error} onRetry={() => void tasks.refetch()} />;
+    return (
+      <WorkspaceScreen title="My tasks">
+        <WorkspaceErrorState failure={tasks.error} onRetry={() => void tasks.refetch()} />
+      </WorkspaceScreen>
+    );
   }
 
   return (
-    <WorkspaceTabShell>
       <MyTasksScreen
         isLoading={isLoading}
         onOpenTask={onOpenTask}
         tasks={tasks.data?.tasks ?? PLACEHOLDER_TASKS}
       />
-    </WorkspaceTabShell>
   );
 }

@@ -3,18 +3,30 @@ import { withSkeleton } from "react-zero-skeleton";
 import { memo, useCallback, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   StyleSheet,
   Text,
   View,
   type ListRenderItem,
 } from "react-native";
+import {
+  ArrowsClockwise,
+  At,
+  Bell,
+  CalendarBlank,
+  ChatCircle,
+  type Icon as PhosphorIcon,
+  UserPlus,
+} from "phosphor-react-native";
 
-import { WorkspaceChip } from "@/components/workspace/workspace-chip";
 import { WorkspaceEmptyState } from "@/components/workspace/workspace-empty-state";
+import { WorkspaceIconTile } from "@/components/workspace/workspace-icon-tile";
 import { WorkspaceLoadingRegion } from "@/components/workspace/workspace-loading";
-import { WorkspaceListGroup } from "@/components/workspace/workspace-list-row";
+import { WorkspaceListGroup, WorkspacePressableRow } from "@/components/workspace/workspace-list-row";
+import { useSpring } from "@/components/workspace/workspace-motion";
 import { WorkspaceListScreen } from "@/components/workspace/workspace-screen";
+import { WorkspaceSegmentedControl } from "@/components/workspace/workspace-segmented-control";
 import { useErrorToast } from "@/components/workspace/error-toast-context";
 import { failureMessage, WorkspaceErrorState } from "@/components/workspace/workspace-error-state";
 import type { AppFailure } from "@/errors";
@@ -24,12 +36,13 @@ import {
   splitInbox,
   type InboxItem,
 } from "@/features/inbox/queries";
+import { sentenceCase, timeAgo } from "@/features/workspace/display-text";
 import { useApiMutation, type ApiContextValue, type KeysContextValue } from "@/runtime/api-hooks";
 import { inboxKeys } from "@/runtime/query-keys";
 import { useHapticFeedback } from "@/runtime/haptics-hooks";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 export interface InboxScreenProps {
   /** Null while the session restores; the screen then only renders its skeleton. */
@@ -55,6 +68,7 @@ const keyOfItem = (item: InboxItem): string => item.id;
 const noop = (): void => undefined;
 
 interface InboxRowProps {
+  readonly createdAt: string;
   readonly id: string;
   readonly onPress: (id: string, taskId: string | null, unread: boolean) => void;
   readonly projectName: string | null;
@@ -64,33 +78,62 @@ interface InboxRowProps {
   readonly unread: boolean;
 }
 
-/** One notification card; takes primitives and one shared handler so memo holds. */
-const InboxRow = memo(function InboxRow({ id, onPress, projectName, taskId, text, type, unread }: InboxRowProps) {
+/** Icons for the notification kinds the server sends; anything new falls back to a bell. */
+const TYPE_ICONS: Readonly<Record<string, PhosphorIcon>> = {
+  assignment: UserPlus,
+  comment: ChatCircle,
+  due: CalendarBlank,
+  mention: At,
+  status: ArrowsClockwise,
+};
+
+/** Shrinks away when the item is read. */
+const UnreadDot = ({ unread }: { readonly unread: boolean }) => {
+  const { isDark } = useTheme();
+  const progress = useSpring(unread ? 1 : 0);
+  return (
+    <Animated.View
+      style={[
+        styles.unreadDot,
+        {
+          backgroundColor: (isDark ? theme.dark : theme.light).accent,
+          opacity: progress,
+          transform: [{ scale: progress }],
+        },
+      ]}
+    />
+  );
+};
+
+/** One notification row; takes primitives and one shared handler so memo holds. */
+const InboxRow = memo(function InboxRow({ createdAt, id, onPress, projectName, taskId, text, type, unread }: InboxRowProps) {
   const { isDark } = useTheme();
   const palette = isDark ? theme.dark : theme.light;
   const press = useCallback(() => onPress(id, taskId, unread), [id, onPress, taskId, unread]);
 
+  const TypeIcon = TYPE_ICONS[type] ?? Bell;
+
   return (
-    <WorkspaceListGroup>
-      <Pressable
-        accessibilityLabel={`${unread ? "Unread" : "Read"}: ${text}`}
-        accessibilityRole="button"
-        onPress={press}
-        style={({ pressed }) => [
-          styles.item,
-          { backgroundColor: pressed ? palette.surface2 : "transparent" },
-        ]}
-      >
-        <View style={[styles.unreadDot, { backgroundColor: unread ? palette.accent : "transparent" }]} />
-        <View style={styles.itemText}>
-          <Text style={[typeStyle("md", { weight: unread ? 600 : 400 }), { color: palette.text }]}>{text}</Text>
-          <Text style={[typeStyle("xs"), { color: palette.text3 }]}>
-            {type}
-            {projectName === null ? "" : ` · ${projectName}`}
-          </Text>
-        </View>
-      </Pressable>
-    </WorkspaceListGroup>
+    <WorkspacePressableRow
+      accessibilityLabel={`${unread ? "Unread" : "Read"}: ${text}`}
+      onPress={press}
+      style={styles.item}
+    >
+      <WorkspaceIconTile tone={unread ? "accent" : "neutral"}>
+        {(color) => <TypeIcon color={color} size={20} weight={unread ? "fill" : "regular"} />}
+      </WorkspaceIconTile>
+      <View style={styles.itemText}>
+        <Text style={[typeStyle("sm", { weight: unread ? 600 : 400 }), { color: palette.text }]}>{text}</Text>
+        <Text style={[typeStyle("xs"), { color: palette.text2 }]}>
+          {sentenceCase(type)}
+          {projectName === null ? "" : ` · ${projectName}`}
+        </Text>
+      </View>
+      <View style={styles.itemEnd}>
+        <Text style={[typeStyle("xs"), { color: palette.text2 }]}>{timeAgo(createdAt, new Date())}</Text>
+        <UnreadDot unread={unread} />
+      </View>
+    </WorkspacePressableRow>
   );
 });
 
@@ -102,9 +145,10 @@ const SKELETON_ROWS: readonly { readonly id: string; readonly text: string; read
 ];
 
 const SkeletonRows = ({ rows }: { readonly rows: typeof SKELETON_ROWS }) => (
-  <>
+  <WorkspaceListGroup>
     {rows.map((row) => (
       <InboxRow
+        createdAt="2026-01-01T00:00:00.000Z"
         id={row.id}
         key={row.id}
         onPress={noop}
@@ -115,7 +159,7 @@ const SkeletonRows = ({ rows }: { readonly rows: typeof SKELETON_ROWS }) => (
         unread
       />
     ))}
-  </>
+  </WorkspaceListGroup>
 );
 
 const SkelterInboxRows = withSkeleton(SkeletonRows);
@@ -183,6 +227,7 @@ export const InboxScreen = ({
   const renderItem = useCallback<ListRenderItem<InboxItem>>(
     ({ item }) => (
       <InboxRow
+        createdAt={item.createdAt}
         id={item.id}
         onPress={handlePress}
         projectName={item.projectName}
@@ -232,28 +277,21 @@ export const InboxScreen = ({
 
   const header = showRows ? (
     <View style={styles.tabs}>
-      <WorkspaceChip
-        accessibilityRole="tab"
-        color="gray"
-        label={`All ${groups.all.length}`}
-        onPress={() => setTab("all")}
-        selected={tab === "all"}
+      <WorkspaceSegmentedControl
+        onChange={setTab}
+        options={[
+          { label: `All ${groups.all.length}`, value: "all" },
+          { label: `Unread ${groups.unread.length}`, value: "unread" },
+        ]}
+        value={tab}
       />
-      <WorkspaceChip
-        accessibilityRole="tab"
-        color="green"
-        label={`Unread ${groups.unread.length}`}
-        onPress={() => setTab("unread")}
-        selected={tab === "unread"}
-      />
-      <View style={styles.spacer} />
       {groups.unread.length > 0 ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: markAll.isPending }}
           disabled={markAll.isPending}
           onPress={pressMarkAll}
-          style={({ pressed }) => [styles.markAll, { opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [styles.markAll, { opacity: pressed || markAll.isPending ? 0.6 : 1 }]}
         >
           <Text style={[typeStyle("sm", { weight: 500 }), { color: palette.accent }]}>Mark all read</Text>
         </Pressable>
@@ -272,6 +310,7 @@ export const InboxScreen = ({
       }
       header={header}
       keyExtractor={keyOfItem}
+      motionKey={tab}
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
       renderItem={renderItem}
@@ -286,35 +325,29 @@ const styles = StyleSheet.create({
   },
   item: {
     alignItems: "flex-start",
-    borderRadius: radii.md,
-    flexDirection: "row",
-    gap: spacing.s3,
-    minHeight: 44,
-    paddingHorizontal: spacing.s3,
-    paddingVertical: spacing.s3,
+  },
+  itemEnd: {
+    alignItems: "flex-end",
+    gap: spacing.s2,
   },
   itemText: {
     flex: 1,
     gap: 2,
   },
   markAll: {
-    alignItems: "center",
+    alignSelf: "flex-end",
     justifyContent: "center",
-    minHeight: 44,
+    // The 48pt target already spaces the text from the rows below.
+    marginBottom: -spacing.s3,
+    minHeight: 48,
     paddingHorizontal: spacing.s2,
   },
-  spacer: {
-    flex: 1,
-  },
   tabs: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.s2,
+    gap: spacing.s1,
   },
   unreadDot: {
     borderRadius: radii.full,
-    height: 8,
-    marginTop: 7,
-    width: 8,
+    height: 10,
+    width: 10,
   },
 });

@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CaretDown, Check } from "phosphor-react-native";
 
+import { WorkspaceListGroup, WorkspacePressableRow } from "@/components/workspace/workspace-list-row";
 import { WorkspaceSheet } from "@/components/workspace/workspace-sheet";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 import { TASK_STATUS_ORDER, taskStatusLabel } from "@api/task-statuses";
 import type { TaskStatus } from "@/features/tasks/queries";
 
@@ -23,8 +24,9 @@ const TaskStatusSheet = ({ current, onClose, onMove, open }: TaskStatusSheetProp
 
   return (
     <WorkspaceSheet onClose={onClose} title="Move to" visible={open}>
+        <WorkspaceListGroup>
       {TASK_STATUS_ORDER.map((status) => (
-        <Pressable
+        <WorkspacePressableRow
           accessibilityRole="radio"
           accessibilityState={{ checked: status === current }}
           key={status}
@@ -32,17 +34,14 @@ const TaskStatusSheet = ({ current, onClose, onMove, open }: TaskStatusSheetProp
             onMove(status);
             onClose();
           }}
-          style={({ pressed }) => [
-            styles.option,
-            { backgroundColor: pressed ? palette.surface2 : "transparent" },
-          ]}
         >
           <Text style={[typeStyle("md"), { color: palette.text, flex: 1 }]}>
             {taskStatusLabel(status)}
           </Text>
           {status === current ? <Check color={palette.accent} size={18} weight="bold" /> : null}
-        </Pressable>
+        </WorkspacePressableRow>
       ))}
+        </WorkspaceListGroup>
     </WorkspaceSheet>
   );
 };
@@ -61,13 +60,13 @@ export const TaskStatusTrigger = (props: Omit<TaskStatusSheetProps, "open" | "on
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.trigger,
-          { backgroundColor: pressed ? palette.surface3 : palette.surface2 },
+          { backgroundColor: palette.accentSoft },
         ]}
       >
-        <Text style={[typeStyle("sm", { weight: 500 }), { color: palette.text }]}>
+        <Text style={[typeStyle("sm", { weight: 500 }), { color: palette.accent }]}>
           Status: {taskStatusLabel(props.current)}
         </Text>
-        <CaretDown color={palette.text2} size={14} weight="bold" />
+        <CaretDown color={palette.accent} size={14} weight="bold" />
       </Pressable>
       <TaskStatusSheet {...props} onClose={() => setOpen(false)} open={open} />
     </View>
@@ -75,21 +74,13 @@ export const TaskStatusTrigger = (props: Omit<TaskStatusSheetProps, "open" | "on
 };
 
 const styles = StyleSheet.create({
-  option: {
-    alignItems: "center",
-    borderRadius: radii.md,
-    flexDirection: "row",
-    minHeight: 44,
-    paddingHorizontal: spacing.s3,
-  },
   trigger: {
     alignItems: "center",
     alignSelf: "flex-start",
     flexDirection: "row",
     gap: spacing.s1,
-    minHeight: 32,
+    minHeight: 48,
     borderRadius: radii.full,
-    paddingHorizontal: spacing.s3,
-    paddingVertical: spacing.s1,
+    paddingHorizontal: spacing.s4,
   },
 });

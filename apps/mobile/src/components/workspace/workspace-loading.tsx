@@ -2,8 +2,9 @@ import { type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { StillContext } from "@/components/workspace/workspace-motion";
 import { useTheme } from "@/theme/theme-provider";
-import { theme } from "@/theme/tokens.generated";
+import { theme } from "@/theme/native-theme";
 
 const HIDDEN_FROM_ASSISTIVE_TECH = {
   accessibilityElementsHidden: true,
@@ -42,7 +43,9 @@ export interface WorkspaceLoadingRegionProps {
  */
 export const WorkspaceLoadingRegion = ({ children, isLoading, label }: WorkspaceLoadingRegionProps) => (
   <>
-    <View {...(isLoading ? HIDDEN_FROM_ASSISTIVE_TECH : {})}>{children}</View>
+    <View {...(isLoading ? HIDDEN_FROM_ASSISTIVE_TECH : {})}>
+      <StillContext value={isLoading}>{children}</StillContext>
+    </View>
     {isLoading ? <BusyStatus label={label} /> : null}
   </>
 );

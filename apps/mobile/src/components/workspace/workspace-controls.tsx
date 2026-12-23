@@ -3,9 +3,9 @@ import { Check } from "phosphor-react-native";
 
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
-const MIN_TOUCH_TARGET = 44;
+const MIN_TOUCH_TARGET = 48;
 
 export interface WorkspaceSwitchProps {
   readonly label: string;

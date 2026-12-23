@@ -3,7 +3,9 @@ import { Effect } from "effect";
 import type { AppFailure } from "@/errors";
 import { listInbox } from "@/features/inbox/queries";
 import { listTasks, type TaskSummary } from "@/features/tasks/queries";
-import type { ListRow } from "@/features/workspace/domain-list-screen";
+import { dayLabel, sentenceCase } from "@/features/workspace/display-text";
+import type { ListRow } from "@/features/workspace/domain-row";
+import { taskStatusLabel } from "@api/task-statuses";
 import type { MobileClient } from "@api/client";
 import type { MobileApi } from "@/services/mobile-api";
 
@@ -26,7 +28,8 @@ export const bugApprovalsProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listBugApprovals({ query: {} })), (page) => ({
     rows: page.items.map<ListRow>((item) => ({
       id: item.id,
-      subtitle: `${item.projectName} · ${item.reportedBy} · ${item.status}`,
+      mark: { icon: "Bug", kind: "icon", tone: item.status === "approved" ? "green" : item.status === "rejected" ? "red" : "amber" },
+      subtitle: `${item.projectName} · ${item.reportedBy} · ${sentenceCase(item.status)}`,
       title: item.bugTitle,
     })),
   }));
@@ -36,7 +39,8 @@ export const notificationsProgram = (api: Api) =>
   Effect.map(listInbox(api), (page) => ({
     rows: page.items.map<ListRow>((item) => ({
       id: item.id,
-      subtitle: `${item.type} · ${item.createdAt.slice(0, 10)}${item.readAt === null ? " · unread" : ""}`,
+      mark: { icon: "Bell", kind: "icon", tone: item.readAt === null ? "accent" : "neutral" },
+      subtitle: `${sentenceCase(item.type)} · ${dayLabel(item.createdAt)}${item.readAt === null ? " · Unread" : ""}`,
       title: item.text,
     })),
   }));
@@ -44,7 +48,8 @@ export const notificationsProgram = (api: Api) =>
 const dueRow = (task: TaskSummary): ListRow => ({
   id: task.id,
   kind: "task",
-  subtitle: `${task.projectName} · ${task.status}${task.dueAt === null ? "" : ` · due ${task.dueAt.slice(0, 10)}`}`,
+  mark: { icon: "CalendarBlank", kind: "icon" },
+  subtitle: `${task.projectName} · ${taskStatusLabel(task.status)}${task.dueAt === null ? "" : ` · Due ${dayLabel(task.dueAt)}`}`,
   title: task.title,
 });
 
@@ -63,8 +68,8 @@ export const calendarProgram = (api: Api) =>
           // Repeat the date on the first row of each day group only.
           subtitle:
             previous === due
-              ? `${task.projectName} · ${task.status}`
-              : `${due} · ${task.projectName} · ${task.status}`,
+              ? `${task.projectName} · ${taskStatusLabel(task.status)}`
+              : `${dayLabel(due)} · ${task.projectName} · ${taskStatusLabel(task.status)}`,
         };
       }),
     };

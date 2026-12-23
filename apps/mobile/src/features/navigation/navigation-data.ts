@@ -19,14 +19,14 @@ export interface MobileNavGroup {
   readonly label?: string;
 }
 
-/** The bottom tabs, in order. */
+/** The bottom tabs, in order; the More tab follows them. */
 export const mobileTabs: readonly MobileNavItem[] = [
   { href: "/", icon: "House", label: "Home" },
   { href: "/my-tasks", icon: "CheckCircle", label: "My tasks" },
   { href: "/inbox", icon: "Tray", label: "Inbox" },
 ];
 
-/** The More menu: every sidebar entry, grouped like the web sidebar. */
+/** The More tab: every sidebar entry, grouped like the web sidebar. */
 export const moreGroups: readonly MobileNavGroup[] = [
   {
     items: [
@@ -57,6 +57,3 @@ export const moreGroups: readonly MobileNavGroup[] = [
     label: "Workspace",
   },
 ];
-
-export const isActiveHref = (pathname: string, href: string): boolean =>
-  href === "/" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);

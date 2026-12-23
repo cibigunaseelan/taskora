@@ -17,7 +17,7 @@ export default function Route() {
     <WorkspaceScreen title="Account">
       {me === null ? null : (
         <PortalAccountBody
-          email={me.id}
+          detail="Client account"
           name={me.name}
           onOpenNotifications={() => router.push("/portal/notification-settings")}
           onSignOut={() => {

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { WorkspaceButton } from "@/components/workspace/workspace-button";
 import { usePrefersReducedMotion } from "@/components/workspace/workspace-reveal-gate";
-import { appMotion } from "@/theme/motion";
+import { springs } from "@/theme/motion";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, shadows, spacing, theme } from "@/theme/tokens.generated";
+import { radii, shadows, spacing, theme } from "@/theme/native-theme";
 
 export interface WorkspaceModalProps {
   readonly children: ReactNode;
@@ -14,11 +14,6 @@ export interface WorkspaceModalProps {
   readonly title: string;
   readonly visible: boolean;
 }
-
-const ENTER_DURATION = 200;
-/** Exits run shorter than enters. */
-const EXIT_DURATION = 150;
-const MODAL_EASING = Easing.bezier(...appMotion.bezier.standard);
 
 /** A centered dialog; closes on overlay press or Android back. */
 export const WorkspaceModal = ({ children, onClose, title, visible }: WorkspaceModalProps) => {
@@ -38,9 +33,10 @@ export const WorkspaceModal = ({ children, onClose, title, visible }: WorkspaceM
     if (!rendered) {
       return;
     }
-    const animation = Animated.timing(progress, {
-      duration: visible ? ENTER_DURATION : EXIT_DURATION,
-      easing: MODAL_EASING,
+    const animation = Animated.spring(progress, {
+      ...springs.settle,
+      overshootClamping: true,
+      restDisplacementThreshold: 0.01,
       toValue: visible ? 1 : 0,
       useNativeDriver: true,
     });
@@ -61,7 +57,7 @@ export const WorkspaceModal = ({ children, onClose, title, visible }: WorkspaceM
         ? null
         : {
             transform: [
-              { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+              { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
               { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
             ],
           },

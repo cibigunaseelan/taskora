@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, TextInput, type TextInputInstance, type TextInpu
 
 import { useTheme } from "@/theme/theme-provider";
 import { FONT_SCALE_CAP, typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 export interface WorkspaceTextInputProps {
   readonly accessibilityLabel?: string;
@@ -57,7 +57,7 @@ export const WorkspaceTextInput = ({
         styles.frame,
         multiline ? styles.multiline : null,
         secureTextEntry ? styles.secureFrame : null,
-        { backgroundColor: palette.sunken, borderColor: invalid ? palette.red : palette.border },
+        { backgroundColor: palette.surface, borderColor: invalid ? palette.red : palette.border },
       ]}
     >
       <TextInput
@@ -100,9 +100,10 @@ export const WorkspaceTextInput = ({
 const styles = StyleSheet.create({
   frame: {
     borderRadius: radii.md,
-    borderWidth: 1,
-    minHeight: 44,
-    paddingHorizontal: spacing.s3,
+    borderWidth: 0.5,
+    justifyContent: "center",
+    minHeight: 52,
+    paddingHorizontal: spacing.s4,
     paddingVertical: spacing.s2,
   },
   multiline: {

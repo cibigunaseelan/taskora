@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Animated,
-  Easing,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,10 +15,10 @@ import { X } from "phosphor-react-native";
 import { useBottomInset } from "@/components/workspace/use-bottom-inset";
 import { WorkspaceIconButton } from "@/components/workspace/workspace-button";
 import { usePrefersReducedMotion } from "@/components/workspace/workspace-reveal-gate";
-import { appMotion } from "@/theme/motion";
+import { springs } from "@/theme/motion";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, shadows, spacing, theme } from "@/theme/tokens.generated";
+import { layout, radii, shadows, spacing, theme } from "@/theme/native-theme";
 
 export interface WorkspaceSheetProps {
   readonly children: ReactNode;
@@ -27,10 +27,10 @@ export interface WorkspaceSheetProps {
   readonly visible: boolean;
 }
 
-const ENTER_DURATION = 300;
-/** Exits run shorter than enters. */
-const EXIT_DURATION = 200;
-const DRAWER_EASING = Easing.bezier(...appMotion.bezier.drawer);
+/** Letting go past this share of the panel, or with a flick, closes it. */
+const DISMISS_SHARE = 0.3;
+const DISMISS_VELOCITY = 0.6;
+const DRAG_SLOP = 4;
 
 /**
  * Drives the sheet's 0 (hidden) to 1 (open) progress. The panel slides by its
@@ -47,13 +47,16 @@ const useSheetProgress = (visible: boolean, reducedMotion: boolean) => {
     setRendered(true);
   }
 
+  const measured = travel !== undefined;
   useEffect(function animateSheetVisibility() {
-    if (!rendered || (visible && travel === undefined && !reducedMotion)) {
+    if (!rendered || (visible && !measured && !reducedMotion)) {
       return;
     }
-    const animation = Animated.timing(progress, {
-      duration: visible ? ENTER_DURATION : EXIT_DURATION,
-      easing: DRAWER_EASING,
+    const animation = Animated.spring(progress, {
+      ...springs.settle,
+      overshootClamping: true,
+      // Off screen, the last pixels of the exit are not worth waiting for.
+      restDisplacementThreshold: visible ? 0.001 : 0.01,
       toValue: visible ? 1 : 0,
       useNativeDriver: true,
     });
@@ -67,7 +70,7 @@ const useSheetProgress = (visible: boolean, reducedMotion: boolean) => {
     return function stopSheetAnimation() {
       animation.stop();
     };
-  }, [visible, rendered, travel, reducedMotion, progress]);
+  }, [visible, rendered, measured, reducedMotion, progress]);
 
   const onPanelLayout = (event: LayoutChangeEvent): void => {
     const { height } = event.nativeEvent.layout;
@@ -77,13 +80,44 @@ const useSheetProgress = (visible: boolean, reducedMotion: boolean) => {
   return { onPanelLayout, progress, rendered, travel };
 };
 
-/** A slide-up sheet used by pickers and dialogs; closes on overlay press or Android back. */
+/** The panel follows the finger down from its header, then closes or springs back. */
+const useDragToDismiss = (progress: Animated.Value, travel: number | undefined, onClose: () => void) =>
+  useMemo(() => {
+    const height = travel ?? 0;
+    const settle = (): void =>
+      Animated.spring(progress, {
+        ...springs.settle,
+        overshootClamping: true,
+        toValue: 1,
+        useNativeDriver: true,
+      }).start();
+    return PanResponder.create({
+      // Claimed on touch-down: on Android a bare header never gets asked on move.
+      // The close button sits deeper, so it still wins its own taps.
+      onStartShouldSetPanResponder: () => height > 0,
+      onMoveShouldSetPanResponder: (_event, { dx, dy }) =>
+        height > 0 && dy > DRAG_SLOP && dy > Math.abs(dx),
+      onPanResponderMove: (_event, { dy }) =>
+        progress.setValue(1 - Math.min(1, Math.max(0, dy) / height)),
+      onPanResponderRelease: (_event, { dy, vy }) => {
+        if (dy > height * DISMISS_SHARE || vy > DISMISS_VELOCITY) {
+          onClose();
+        } else {
+          settle();
+        }
+      },
+      onPanResponderTerminate: settle,
+    });
+  }, [onClose, progress, travel]);
+
+/** A slide-up sheet used by pickers and dialogs; closes on a downward drag, overlay press or Android back. */
 export const WorkspaceSheet = ({ children, onClose, title, visible }: WorkspaceSheetProps) => {
   const { isDark } = useTheme();
   const palette = isDark ? theme.dark : theme.light;
   const bottomInset = useBottomInset();
   const reducedMotion = usePrefersReducedMotion();
   const { onPanelLayout, progress, rendered, travel } = useSheetProgress(visible, reducedMotion);
+  const drag = useDragToDismiss(progress, travel, onClose);
 
   // Reduced motion keeps the panel in place and cross-fades it instead. Before
   // the first measurement the panel stays transparent so it never flashes.
@@ -129,23 +163,26 @@ export const WorkspaceSheet = ({ children, onClose, title, visible }: WorkspaceS
           style={[
             styles.panel,
             {
-              backgroundColor: palette.surface,
+              backgroundColor: palette.bg,
               boxShadow: (isDark ? shadows.dark : shadows.light).pop,
               paddingBottom: bottomInset,
             },
             panelMotion,
           ]}
         >
-          <View style={styles.header}>
-            <Text
-              accessibilityRole="header"
-              style={[typeStyle("lg", { weight: 600 }), { color: palette.text, flex: 1 }]}
-            >
-              {title}
-            </Text>
-            <WorkspaceIconButton accessibilityLabel="Close" onPress={onClose}>
-              <X color={palette.text2} size={18} weight="bold" />
-            </WorkspaceIconButton>
+          <View {...drag.panHandlers}>
+            <View style={[styles.grabber, { backgroundColor: palette.borderStrong }]} />
+            <View style={styles.header}>
+              <Text
+                accessibilityRole="header"
+                style={[typeStyle("lg", { weight: 700 }), { color: palette.text, flex: 1 }]}
+              >
+                {title}
+              </Text>
+              <WorkspaceIconButton accessibilityLabel="Close" onPress={onClose}>
+                <X color={palette.text2} size={18} weight="bold" />
+              </WorkspaceIconButton>
+            </View>
           </View>
           <ScrollView
             bounces={false}
@@ -164,22 +201,29 @@ export const WorkspaceSheet = ({ children, onClose, title, visible }: WorkspaceS
 
 const styles = StyleSheet.create({
   body: {
-    gap: 2,
-    paddingBottom: spacing.s4,
-    paddingHorizontal: spacing.s3,
+    gap: spacing.s4,
+    paddingBottom: spacing.s6,
+    paddingHorizontal: layout.gutter,
   },
   bodyScroll: {
     flexGrow: 0,
     maxHeight: 480,
+  },
+  grabber: {
+    alignSelf: "center",
+    borderRadius: radii.full,
+    height: 5,
+    marginTop: spacing.s2,
+    width: 36,
   },
   header: {
     alignItems: "center",
     flexDirection: "row",
     gap: spacing.s2,
     paddingBottom: spacing.s2,
-    paddingLeft: spacing.s4,
-    paddingRight: spacing.s3,
-    paddingTop: spacing.s3,
+    paddingLeft: spacing.s6,
+    paddingRight: spacing.s4,
+    paddingTop: spacing.s1,
   },
   host: {
     flex: 1,
@@ -193,8 +237,8 @@ const styles = StyleSheet.create({
     top: 0,
   },
   panel: {
-    borderTopLeftRadius: radii.xl + spacing.s2,
-    borderTopRightRadius: radii.xl + spacing.s2,
+    borderTopLeftRadius: radii.xl + spacing.s1,
+    borderTopRightRadius: radii.xl + spacing.s1,
     minHeight: 160,
   },
 });

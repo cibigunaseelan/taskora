@@ -4,10 +4,11 @@ import { Plus } from "phosphor-react-native";
 
 import { AnimatedPressable, usePressScale } from "@/components/workspace/workspace-press-scale";
 
+import { WorkspaceListGroup, WorkspacePressableRow } from "@/components/workspace/workspace-list-row";
 import { WorkspaceSheet } from "@/components/workspace/workspace-sheet";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, shadows, spacing, theme } from "@/theme/tokens.generated";
+import { radii, shadows, spacing, theme } from "@/theme/native-theme";
 
 interface CreateAction {
   readonly label: string;
@@ -45,22 +46,20 @@ export const WorkspaceCreateMenu = ({ actions }: WorkspaceCreateMenuProps) => {
         <Plus color={palette.onAccent} size={24} weight="bold" />
       </AnimatedPressable>
       <WorkspaceSheet onClose={() => setOpen(false)} title="Create" visible={open}>
+        <WorkspaceListGroup>
         {actions.map((action) => (
-          <Pressable
+          <WorkspacePressableRow
             accessibilityRole="button"
             key={action.label}
             onPress={() => {
               setOpen(false);
               action.onPress();
             }}
-            style={({ pressed }) => [
-              styles.action,
-              { backgroundColor: pressed ? palette.surface2 : "transparent" },
-            ]}
           >
             <Text style={[typeStyle("md"), { color: palette.text }]}>{action.label}</Text>
-          </Pressable>
+          </WorkspacePressableRow>
         ))}
+        </WorkspaceListGroup>
       </WorkspaceSheet>
     </>
   );
@@ -91,19 +90,17 @@ export const WorkspaceAccountMenu = ({
         <Text style={[typeStyle("md", { weight: 600 }), { color: palette.text }]}>{name}</Text>
         <Text style={[typeStyle("sm"), { color: palette.text3 }]}>{email}</Text>
       </View>
-      <Pressable
+      <WorkspaceListGroup>
+      <WorkspacePressableRow
         accessibilityRole="button"
         onPress={() => {
           onClose();
           onSignOut();
         }}
-        style={({ pressed }) => [
-          styles.action,
-          { backgroundColor: pressed ? palette.surface2 : "transparent" },
-        ]}
       >
         <Text style={[typeStyle("md", { weight: 500 }), { color: palette.red }]}>Sign out</Text>
-      </Pressable>
+      </WorkspacePressableRow>
+      </WorkspaceListGroup>
     </WorkspaceSheet>
   );
 };
@@ -151,12 +148,6 @@ export const WorkspaceSearchPalette = ({
 };
 
 const styles = StyleSheet.create({
-  action: {
-    borderRadius: radii.md,
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: spacing.s3,
-  },
   fab: {
     alignItems: "center",
     borderRadius: radii.full,

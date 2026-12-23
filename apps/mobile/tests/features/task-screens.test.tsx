@@ -251,6 +251,7 @@ it("buzzes once per accepted move and ignores repeats and the current status", a
   const record = (event: string) => Effect.sync(() => void events.push(event));
   const haptics = {
     light: record("light"),
+    selection: record("selection"),
     medium: record("medium"),
     success: record("success"),
     warning: record("warning"),

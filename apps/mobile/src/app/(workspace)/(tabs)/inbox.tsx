@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { useRouter } from "expo-router";
 
-import { WorkspaceTabShell } from "@/features/navigation/workspace-tabs";
 import { InboxScreen } from "@/features/inbox/inbox-screen";
 import { flattenInboxPages, listInbox } from "@/features/inbox/queries";
 import { useApi, useApiInfiniteQuery, useKeys } from "@/runtime/api-hooks";
@@ -22,7 +21,6 @@ export default function InboxRoute() {
   const { fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = inbox;
 
   return (
-    <WorkspaceTabShell>
       <InboxScreen
         api={api}
         // Cached items stay on screen when a background refresh fails.
@@ -36,6 +34,5 @@ export default function InboxRoute() {
         onOpenTask={(taskId) => router.push(`/tasks/${taskId}`)}
         onRetry={() => void refetch()}
       />
-    </WorkspaceTabShell>
   );
 }

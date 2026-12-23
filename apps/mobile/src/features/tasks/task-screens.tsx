@@ -2,15 +2,25 @@ import type { Effect } from "effect";
 import { withSkeleton } from "react-zero-skeleton";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import type { AppFailure } from "@/errors";
-import { ScrollView, StyleSheet, Text, View, type ListRenderItem } from "react-native";
-import { CheckCircle, CircleIcon } from "phosphor-react-native";
+import { StyleSheet, Text, View, type ListRenderItem } from "react-native";
+import {
+  CheckCircle,
+  CircleDashed,
+  CircleHalf,
+  CircleIcon,
+  DotsThreeCircle,
+  type Icon as PhosphorIcon,
+  type IconWeight,
+} from "phosphor-react-native";
 
 import { WorkspaceChip } from "@/components/workspace/workspace-chip";
+import { WorkspaceCompletionCircle } from "@/components/workspace/workspace-completion-circle";
 import { WorkspaceEmptyState } from "@/components/workspace/workspace-empty-state";
 import { failureMessage } from "@/components/workspace/workspace-error-state";
 import { useErrorToast } from "@/components/workspace/error-toast-context";
 import { WorkspaceListGroup, WorkspaceListRow } from "@/components/workspace/workspace-list-row";
 import { WorkspaceLoadingRegion } from "@/components/workspace/workspace-loading";
+import { FixedLabel, ProgressRing, RiseIn } from "@/components/workspace/workspace-motion";
 import { WorkspaceListScreen, WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { TaskStatusTrigger } from "@/features/tasks/task-status-sheet";
 import { TASK_STATUS_ORDER, taskStatusLabel } from "@api/task-statuses";
@@ -20,12 +30,13 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from "@/features/tasks/queries";
+import { dueLabel, sentenceCase } from "@/features/workspace/display-text";
 import { useApiMutation, type ApiContextValue, type KeysContextValue } from "@/runtime/api-hooks";
 import { taskKeys } from "@/runtime/query-keys";
 import { useHapticFeedback } from "@/runtime/haptics-hooks";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 const STATUS_FILTERS: readonly (TaskStatus | "all")[] = ["all", ...TASK_STATUS_ORDER];
 
@@ -57,22 +68,16 @@ const StatusFilters = ({
   readonly filter: TaskStatus | "all";
   readonly onChange: (status: TaskStatus | "all") => void;
 }) => (
-  <ScrollView
-    contentContainerStyle={styles.filters}
-    horizontal
-    showsHorizontalScrollIndicator={false}
-    style={styles.filterStrip}
-  >
+  <View style={styles.filters}>
     {STATUS_FILTERS.map((status) => (
       <WorkspaceChip
-        color={status === "all" ? "gray" : "green"}
         key={status}
         label={status === "all" ? "All" : taskStatusLabel(status)}
         onPress={() => onChange(status)}
         selected={filter === status}
       />
     ))}
-  </ScrollView>
+  </View>
 );
 
 /** The loading body only: Skelter measures it, so it mirrors the real chips and rows. */
@@ -83,7 +88,8 @@ const MyTasksPlaceholder = ({ tasks }: { readonly tasks: readonly TaskRowModel[]
       {tasks.map((task) => (
         <WorkspaceListRow
           key={task.id}
-          subtitle={`${task.projectName} · ${task.priority}`}
+          leading={<StatusMark status={task.status} />}
+          subtitle={taskSubtitle(task)}
           title={task.title}
         />
       ))}
@@ -97,6 +103,44 @@ const SkelterMyTasksPlaceholder = withSkeleton(MyTasksPlaceholder);
 
 const keyOfTask = (task: TaskRowModel): string => task.id;
 
+/** Where a task stands, as a small filled ring; the color is the status's own. */
+const StatusMark = ({ status }: { readonly status: TaskStatus }) => {
+  const { isDark } = useTheme();
+  const palette = isDark ? theme.dark : theme.light;
+  const { color, Icon, weight } = {
+    backlog: { Icon: CircleDashed, color: palette.stBacklog, weight: "bold" },
+    done: { Icon: CheckCircle, color: palette.stDone, weight: "fill" },
+    progress: { Icon: CircleHalf, color: palette.stProgress, weight: "fill" },
+    review: { Icon: DotsThreeCircle, color: palette.stReview, weight: "fill" },
+    todo: { Icon: CircleIcon, color: palette.stTodo, weight: "bold" },
+  }[status] as { readonly Icon: PhosphorIcon; readonly color: string; readonly weight: IconWeight };
+  return <Icon color={color} size={24} weight={weight} />;
+};
+
+/** The day a task is due; red once it has passed. */
+const DueNote = ({ dueAt, status }: { readonly dueAt: string; readonly status: TaskStatus }) => {
+  const { isDark } = useTheme();
+  const palette = isDark ? theme.dark : theme.light;
+  const due = dueLabel(dueAt, new Date());
+  if (due === null) {
+    return null;
+  }
+  const late = due.overdue && status !== "done";
+  return (
+    <Text
+      accessibilityLabel={late ? `Overdue, ${due.text}` : `Due ${due.text}`}
+      style={[typeStyle("xs", { weight: 500 }), { color: late ? palette.red : palette.text2 }]}
+    >
+      {due.text}
+    </Text>
+  );
+};
+
+const NO_NOTE = <></>;
+
+const taskSubtitle = (task: TaskRowModel): string =>
+  task.priority === "none" ? task.projectName : `${task.projectName} · ${sentenceCase(task.priority)}`;
+
 /** One virtualized task row; the open handler takes the id so its identity stays stable. */
 const TaskRow = memo(function TaskRow({
   onOpen,
@@ -108,14 +152,15 @@ const TaskRow = memo(function TaskRow({
   const open = useCallback(() => onOpen(task.id), [onOpen, task.id]);
 
   return (
-    <WorkspaceListGroup>
-      <WorkspaceListRow
-        accessibilityLabel={`Open task ${task.title}`}
-        onPress={open}
-        subtitle={`${task.projectName} · ${task.priority}`}
-        title={task.title}
-      />
-    </WorkspaceListGroup>
+    <WorkspaceListRow
+      accessibilityLabel={`Open task ${task.title}`}
+      leading={<StatusMark status={task.status} />}
+      onPress={open}
+      subtitle={taskSubtitle(task)}
+      title={task.title}
+      // Undated rows keep the slot empty: one lone chevron among dates reads as a different kind of row.
+      trailing={task.dueAt === null ? NO_NOTE : <DueNote dueAt={task.dueAt} status={task.status} />}
+    />
   );
 });
 
@@ -157,6 +202,7 @@ export const MyTasksScreen = ({ isLoading, onOpenTask, tasks }: MyTasksContentPr
       }
       header={<StatusFilters filter={filter} onChange={setFilter} />}
       keyExtractor={keyOfTask}
+      motionKey={filter}
       renderItem={renderItem}
       title="My tasks"
     />
@@ -265,37 +311,67 @@ const TaskDetailContent = ({ api, keys, task, taskId }: TaskDetailContentProps) 
     );
   };
 
+  const isDone = (subtask: TaskDetailModel["subtasks"][number]): boolean =>
+    shownSubtasks[subtask.id] ?? subtask.completed;
+  const doneCount = task.subtasks.filter(isDone).length;
+  const total = task.subtasks.length;
+
   return (
     <View style={styles.content}>
-      <View style={styles.meta}>
-        <Text style={[typeStyle("sm"), { color: palette.text3 }]}>{task.projectName}</Text>
-        <TaskStatusTrigger current={status} onMove={moveTo} />
-      </View>
-      <WorkspaceListGroup label="Subtasks">
-        {task.subtasks.map((subtask) => {
-          const completed = shownSubtasks[subtask.id] ?? subtask.completed;
-          return (
-            <WorkspaceListRow
-              accessibilityLabel={`Toggle subtask ${subtask.title}`}
-              key={subtask.id}
-              onPress={() => toggleSubtask(subtask)}
-              leading={
-                completed ? (
-                  <CheckCircle color={palette.green} size={22} weight="fill" />
-                ) : (
-                  <CircleIcon color={palette.text3} size={22} />
-                )
-              }
-              title={subtask.title}
-              trailing={
-                <Text style={[typeStyle("sm"), { color: completed ? palette.green : palette.text3 }]}>
-                  {completed ? "Done" : "Open"}
-                </Text>
-              }
-            />
-          );
-        })}
-      </WorkspaceListGroup>
+      <RiseIn>
+        <View style={styles.meta}>
+          <Text style={[typeStyle("sm"), { color: palette.text2 }]}>{task.projectName}</Text>
+          <TaskStatusTrigger current={status} onMove={moveTo} />
+        </View>
+      </RiseIn>
+      {total === 0 ? null : (
+        <RiseIn index={1}>
+          <View style={[styles.progress, { backgroundColor: palette.surface }]}>
+            <ProgressRing
+              color={palette.green}
+              fraction={doneCount / total}
+              size={56}
+              stroke={7}
+              trackColor={palette.surface3}
+            >
+              <FixedLabel style={[typeStyle("xs", { weight: 700 }), { color: palette.text }]}>
+                {`${Math.round((doneCount / total) * 100)}%`}
+              </FixedLabel>
+            </ProgressRing>
+            <View style={styles.progressText}>
+              <Text style={[typeStyle("md", { weight: 600 }), { color: palette.text }]}>
+                {doneCount === total ? "All subtasks done" : `${doneCount} of ${total} done`}
+              </Text>
+              <Text style={[typeStyle("xs"), { color: palette.text2 }]}>
+                {doneCount === total ? "Nothing left on this task." : `${total - doneCount} still open`}
+              </Text>
+            </View>
+          </View>
+        </RiseIn>
+      )}
+      {total === 0 ? null : (
+        <RiseIn index={2}>
+          <WorkspaceListGroup label="Subtasks">
+            {task.subtasks.map((subtask) => {
+              const completed = isDone(subtask);
+              return (
+                <WorkspaceListRow
+                  accessibilityLabel={`Toggle subtask ${subtask.title}`}
+                  key={subtask.id}
+                  onPress={() => toggleSubtask(subtask)}
+                  leading={<WorkspaceCompletionCircle done={completed} />}
+                  title={subtask.title}
+                  trailing={
+                    <Text style={[typeStyle("sm"), { color: palette.text2 }]}>
+                      {completed ? "Done" : "Open"}
+                    </Text>
+                  }
+                />
+              );
+            })}
+          </WorkspaceListGroup>
+        </RiseIn>
+      )}
     </View>
   );
 };
@@ -322,15 +398,25 @@ const styles = StyleSheet.create({
   count: {
     textAlign: "center",
   },
-  filterStrip: {
-    // Bleed to the screen edge so chips scroll out from under the gutter.
-    marginHorizontal: -spacing.s4,
-  },
   filters: {
-    gap: spacing.s2,
-    paddingHorizontal: spacing.s4,
+    columnGap: spacing.s2,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    // The chips' touch areas reach 6pt past them on each side.
+    rowGap: spacing.s3,
   },
   meta: {
-    gap: spacing.s2,
+    gap: spacing.s3,
+  },
+  progress: {
+    alignItems: "center",
+    borderRadius: radii.xl,
+    flexDirection: "row",
+    gap: spacing.s4,
+    padding: spacing.s4,
+  },
+  progressText: {
+    flex: 1,
+    gap: 2,
   },
 });

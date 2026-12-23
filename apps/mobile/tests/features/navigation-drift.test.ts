@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { isActiveHref, mobileTabs, moreGroups } from "@/features/navigation/navigation-data";
+import { mobileTabs, moreGroups } from "@/features/navigation/navigation-data";
 
 // The web file imports React icon components and next types, which cannot
 // load in the vitest node environment; the drift test reads it as text and
@@ -87,12 +87,5 @@ describe("the mobile navigation data", () => {
     for (const item of [...mobileTabs, ...moreGroups.flatMap((group) => group.items)]) {
       expect(webIconImports.has(item.icon), `${item.label}: ${item.icon}`).toBe(true);
     }
-  });
-
-  it("matches the web active check", () => {
-    expect(isActiveHref("/projects", "/")).toBe(false);
-    expect(isActiveHref("/", "/")).toBe(true);
-    expect(isActiveHref("/projects/abc/tasks", "/projects")).toBe(true);
-    expect(isActiveHref("/projects", "/projects")).toBe(true);
   });
 });

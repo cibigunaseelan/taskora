@@ -8,27 +8,20 @@ import { MagnifyingGlass } from "phosphor-react-native";
 import { WorkspaceEmptyState } from "@/components/workspace/workspace-empty-state";
 import { useErrorToast } from "@/components/workspace/error-toast-provider";
 import { failureMessage, WorkspaceErrorState } from "@/components/workspace/workspace-error-state";
-import { WorkspaceListGroup, WorkspaceListRow } from "@/components/workspace/workspace-list-row";
+import { WorkspaceListGroup } from "@/components/workspace/workspace-list-row";
 import { WorkspaceLoadingRegion } from "@/components/workspace/workspace-loading";
 import { WorkspaceListScreen } from "@/components/workspace/workspace-screen";
-import { WorkspaceTabShell } from "@/features/navigation/workspace-tabs";
+import { DomainRow, type ListRow } from "@/features/workspace/domain-row";
 import { failureOf, useApi, useApiQuery } from "@/runtime/api-hooks";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
-
-export interface ListRow {
-  readonly id: string;
-  readonly kind?: string;
-  readonly subtitle: string | null;
-  readonly title: string;
-}
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 /** Typical-length rows so Skelter sizes its bones like real list rows. */
 const SKELETON_ROWS: readonly ListRow[] = [
-  { id: "skeleton-row-1", subtitle: "Northwind Traders · 12 open", title: "Website relaunch" },
-  { id: "skeleton-row-2", subtitle: "Contoso Health · 8 open", title: "Mobile onboarding flow" },
-  { id: "skeleton-row-3", subtitle: "Fabrikam Studio · 5 open", title: "Customer portal refresh" },
+  { id: "skeleton-row-1", mark: { icon: "FolderOpen", kind: "icon" }, subtitle: "Northwind Traders · 12 open", title: "Website relaunch" },
+  { id: "skeleton-row-2", mark: { icon: "FolderOpen", kind: "icon" }, subtitle: "Contoso Health · 8 open", title: "Mobile onboarding flow" },
+  { id: "skeleton-row-3", mark: { icon: "FolderOpen", kind: "icon" }, subtitle: "Fabrikam Studio · 5 open", title: "Customer portal refresh" },
 ];
 
 /** One generic, query-backed list screen; domains pass their fetch program. */
@@ -38,14 +31,12 @@ export const DomainListScreen = ({
   program,
   queryKey,
   screenTitle,
-  trailing,
 }: {
   readonly emptyMessage: string;
   readonly emptyTitle: string;
   readonly program: (rows: readonly ListRow[]) => Effect.Effect<{ rows: readonly ListRow[] }, AppFailure>;
   readonly queryKey: readonly unknown[];
   readonly screenTitle: string;
-  readonly trailing?: (row: ListRow) => string | null;
 }) => {
   const api = useApi();
   const list = useApiQuery({
@@ -65,30 +56,13 @@ export const DomainListScreen = ({
       onRetry={() => void list.refetch()}
       rows={list.data?.rows ?? []}
       title={screenTitle}
-      {...(trailing === undefined ? {} : { trailing })}
     />
   );
 };
 
+const renderRow: ListRenderItem<ListRow> = ({ index, item }) => <DomainRow index={index} row={item} />;
+
 const keyOfRow = (row: ListRow): string => row.id;
-
-/** One virtualized row: its own card, with the optional trailing note built from a primitive. */
-const DomainRow = memo(function DomainRow({ note, row }: { readonly note: string | null; readonly row: ListRow }) {
-  const { isDark } = useTheme();
-  const palette = isDark ? theme.dark : theme.light;
-
-  return (
-    <WorkspaceListGroup>
-      <WorkspaceListRow
-        {...(row.subtitle === null ? {} : { subtitle: row.subtitle })}
-        title={row.title}
-        {...(note === null
-          ? {}
-          : { trailing: <Text style={[typeStyle("sm"), { color: palette.text3 }]}>{note}</Text> })}
-      />
-    </WorkspaceListGroup>
-  );
-});
 
 /** The four list states in one virtualized screen: error with retry, loading bones, empty, rows. */
 export const DomainListView = ({
@@ -100,7 +74,6 @@ export const DomainListView = ({
   onRetry,
   rows,
   title,
-  trailing,
 }: {
   readonly emptyMessage: string;
   readonly emptyTitle: string;
@@ -111,12 +84,7 @@ export const DomainListView = ({
   readonly onRetry: () => void;
   readonly rows: readonly ListRow[];
   readonly title: string;
-  readonly trailing?: (row: ListRow) => string | null;
 }) => {
-  const renderItem = useCallback<ListRenderItem<ListRow>>(
-    ({ item }) => <DomainRow note={trailing?.(item) ?? null} row={item} />,
-    [trailing],
-  );
 
   const showRows = failure === null && !isLoading;
   let empty: ReactNode;
@@ -133,49 +101,26 @@ export const DomainListView = ({
   }
 
   return (
-    <WorkspaceTabShell>
       <WorkspaceListScreen
         data={showRows ? rows : EMPTY_ROWS}
         empty={empty}
         keyExtractor={keyOfRow}
-        renderItem={renderItem}
+        renderItem={renderRow}
         title={title}
       />
-    </WorkspaceTabShell>
   );
 };
 
 const EMPTY_ROWS: readonly ListRow[] = [];
 
-/** Plain list rows with an optional trailing note; shared by workspace and portal lists. */
-const ListRows = ({
-  rows,
-  trailing,
-}: {
-  readonly rows: readonly ListRow[];
-  readonly trailing?: (row: ListRow) => string | null;
-}) => {
-  const { isDark } = useTheme();
-  const palette = isDark ? theme.dark : theme.light;
-
-  return (
-    <WorkspaceListGroup>
-      {rows.map((row) => {
-        const note = trailing?.(row) ?? null;
-        return (
-          <WorkspaceListRow
-            key={row.id}
-            {...(row.subtitle === null ? {} : { subtitle: row.subtitle })}
-            title={row.title}
-            {...(note === null
-              ? {}
-              : { trailing: <Text style={[typeStyle("sm"), { color: palette.text3 }]}>{note}</Text> })}
-          />
-        );
-      })}
-    </WorkspaceListGroup>
-  );
-};
+/** Rows in one inset group; shared by workspace and portal lists. */
+const ListRows = ({ rows }: { readonly rows: readonly ListRow[] }) => (
+  <WorkspaceListGroup>
+    {rows.map((row, index) => (
+      <DomainRow index={index} key={row.id} row={row} />
+    ))}
+  </WorkspaceListGroup>
+);
 
 export const SkelterListRows = withSkeleton(ListRows);
 
@@ -216,7 +161,6 @@ export const SearchScreen = ({
   );
 
   return (
-    <WorkspaceTabShell>
       <WorkspaceListScreen
         data={hits}
         empty={<WorkspaceEmptyState message="Search projects and tasks by name." title="Find work" />}
@@ -232,7 +176,6 @@ export const SearchScreen = ({
         renderItem={renderHit}
         title="Search"
       />
-    </WorkspaceTabShell>
   );
 };
 
@@ -257,16 +200,7 @@ const SearchHit = memo(function SearchHit({
 }) {
   const open = useCallback(() => onHit(hit), [hit, onHit]);
 
-  return (
-    <WorkspaceListGroup>
-      <WorkspaceListRow
-        accessibilityLabel={`Open ${hit.title}`}
-        onPress={open}
-        {...(hit.subtitle === null ? {} : { subtitle: hit.subtitle })}
-        title={hit.title}
-      />
-    </WorkspaceListGroup>
-  );
+  return <DomainRow onPress={open} row={hit} />;
 });
 
 const SearchBox = (props: {
@@ -279,7 +213,7 @@ const SearchBox = (props: {
 
   return (
     <View style={styles.searchRow}>
-      <View style={[styles.inputFrame, { backgroundColor: palette.sunken, borderColor: palette.border }]}>
+      <View style={[styles.inputFrame, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <MagnifyingGlass color={palette.text3} size={18} />
         <TextInput
           accessibilityLabel="Search query"
@@ -307,12 +241,12 @@ const SearchBox = (props: {
 const styles = StyleSheet.create({
   input: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
   },
   inputFrame: {
     alignItems: "center",
     borderRadius: radii.md,
-    borderWidth: 1,
+    borderWidth: 0.5,
     flex: 1,
     flexDirection: "row",
     gap: spacing.s2,
@@ -324,7 +258,7 @@ const styles = StyleSheet.create({
   searchButton: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.s3,
   },
   searchHeader: {

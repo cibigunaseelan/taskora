@@ -1,7 +1,8 @@
 import { Effect } from "effect";
 
 import type { AppFailure } from "@/errors";
-import type { ListRow } from "@/features/workspace/domain-list-screen";
+import { dayLabel, sentenceCase } from "@/features/workspace/display-text";
+import type { ListRow } from "@/features/workspace/domain-row";
 import type { MobileClient } from "@api/client";
 import type { MobileApi } from "@/services/mobile-api";
 
@@ -31,7 +32,8 @@ export const portalApprovalsProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listPortalApprovals({ query: {} })), (page) => ({
     rows: page.items.map<ListRow>((item) => ({
       id: item.id,
-      subtitle: `${item.projectName} · ${item.requestedBy} · ${item.status}`,
+      mark: { icon: "CheckCircle", kind: "icon", tone: item.status === "approved" ? "green" : item.status === "rejected" ? "red" : "amber" },
+      subtitle: `${item.projectName} · ${item.requestedBy} · ${sentenceCase(item.status)}`,
       title: item.title,
     })),
   }));
@@ -41,7 +43,8 @@ export const portalNotificationsProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listPortalNotifications({ query: {} })), (page) => ({
     rows: page.items.map<ListRow>((item) => ({
       id: item.id,
-      subtitle: `${item.createdAt.slice(0, 10)}${item.readAt === null ? " · unread" : ""}`,
+      mark: { icon: "Bell", kind: "icon", tone: item.readAt === null ? "accent" : "neutral" },
+      subtitle: `${dayLabel(item.createdAt)}${item.readAt === null ? " · Unread" : ""}`,
       title: item.title,
     })),
   }));

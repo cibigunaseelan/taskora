@@ -7,7 +7,7 @@ import { appMotion } from "@/theme/motion";
 
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 export interface WorkspaceDisclosureProps {
   readonly children: ReactNode;
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     flexDirection: "row",
     gap: spacing.s2,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.s3,
   },
 });

@@ -4,7 +4,7 @@ import { StyleSheet, Text } from "react-native";
 import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { useTheme } from "@/theme/theme-provider";
 import { FONT_SCALE_CAP, typeStyle } from "@/theme/type-scale";
-import { spacing, theme } from "@/theme/tokens.generated";
+import { spacing, theme } from "@/theme/native-theme";
 
 /** A link or deep link to a screen the app does not have. */
 export default function NotFoundScreen() {

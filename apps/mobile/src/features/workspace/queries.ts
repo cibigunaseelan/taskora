@@ -23,7 +23,7 @@ export interface ProjectSummary {
 type Api = MobileApi["Service"];
 
 
-export const listBugs = (api: Api): Effect.Effect<{ readonly bugs: readonly BugSummary[] }, AppFailure> =>
+export const listBugs = (api: Api): Effect.Effect<{ readonly bugs: readonly BugSummary[]; readonly hasMore: boolean }, AppFailure> =>
   api.call(async (client) => {
     const page = await client.listWorkspaceBugs({ query: {} });
     return {
@@ -35,15 +35,17 @@ export const listBugs = (api: Api): Effect.Effect<{ readonly bugs: readonly BugS
         status: bug.status,
         title: bug.title,
       })),
+      hasMore: page.nextCursor !== null,
     };
   });
 
 export const listProjects = (
   api: Api,
-): Effect.Effect<{ readonly projects: readonly ProjectSummary[] }, AppFailure> =>
+): Effect.Effect<{ readonly hasMore: boolean; readonly projects: readonly ProjectSummary[] }, AppFailure> =>
   api.call(async (client) => {
     const page = await client.listProjects({ query: {} });
     return {
+      hasMore: page.nextCursor !== null,
       projects: page.items.map((project) => ({
         id: project.id,
         key: project.key,

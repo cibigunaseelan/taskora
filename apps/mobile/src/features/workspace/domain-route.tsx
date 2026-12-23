@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
 import { DomainListScreen } from "@/features/workspace/domain-list-screen";
-import type { ListRow } from "@/features/workspace/domain-list-screen";
+import type { ListRow } from "@/features/workspace/domain-row";
 import { useApi } from "@/runtime/api-hooks";
 import type { AppFailure } from "@/errors";
 export interface DomainRouteProps {

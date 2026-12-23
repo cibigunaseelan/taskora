@@ -48,6 +48,6 @@ it("opens the Maestro flows on the app's own package", () => {
 it("paints the splash with the workspace background in light and dark", () => {
   const splash = expo.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === "expo-splash-screen");
 
-  expect(splash[1].backgroundColor).toBe("#fbfaf8");
-  expect(splash[1].dark.backgroundColor).toBe("#1a1a19");
+  expect(splash[1].backgroundColor).toBe("#f2f2f7");
+  expect(splash[1].dark.backgroundColor).toBe("#000000");
 });

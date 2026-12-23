@@ -2,7 +2,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, theme } from "@/theme/tokens.generated";
+import { radii, theme } from "@/theme/native-theme";
 
 export interface WorkspaceAvatarProps {
   readonly name: string;

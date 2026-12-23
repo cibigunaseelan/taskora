@@ -7,7 +7,7 @@ import {
   hexToRgb,
   meetsAA,
 } from "@/theme/contrast";
-import { theme } from "@/theme/tokens.generated";
+import { theme } from "@/theme/native-theme";
 
 describe("the WCAG contrast math", () => {
   it("parses hex colors of each width", () => {
@@ -27,7 +27,7 @@ describe("the WCAG contrast math", () => {
   });
 });
 
-describe("the generated palette's accessibility pass", () => {
+describe("the native palette's accessibility pass", () => {
   const cases: readonly [string, string, string, number][] = [
     ["light body text on page background", theme.light.text, theme.light.bg, AA_NORMAL],
     ["light body text on cards", theme.light.text, theme.light.surface, AA_NORMAL],
@@ -35,6 +35,11 @@ describe("the generated palette's accessibility pass", () => {
     ["light muted text on cards", theme.light.text3, theme.light.surface, AA_NORMAL],
     ["light text on sunken wells", theme.light.text, theme.light.sunken, AA_NORMAL],
     ["light action label on the accent", theme.light.onAccent, theme.light.accent, AA_NORMAL],
+    ["light text on the hero card", theme.light.onHero, theme.light.heroStart, AA_NORMAL],
+    ["light text on the hero card's far corner", theme.light.onHero, theme.light.heroEnd, AA_NORMAL],
+    ["light accent text on cards", theme.light.accent, theme.light.surface, AA_NORMAL],
+    ["light secondary text on the page", theme.light.text2, theme.light.bg, AA_NORMAL],
+    ["dark accent text on cards", theme.dark.accent, theme.dark.surface, AA_NORMAL],
     ["light danger text on cards", theme.light.red, theme.light.surface, AA_NORMAL],
     ["dark body text on page background", theme.dark.text, theme.dark.bg, AA_NORMAL],
     ["dark body text on cards", theme.dark.text, theme.dark.surface, AA_NORMAL],

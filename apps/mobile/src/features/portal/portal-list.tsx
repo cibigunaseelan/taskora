@@ -1,18 +1,21 @@
 import { Effect } from "effect";
+import { Bell, SignOut } from "phosphor-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { WorkspaceEmptyState } from "@/components/workspace/workspace-empty-state";
 import { WorkspaceErrorState } from "@/components/workspace/workspace-error-state";
 import { WorkspaceAvatar } from "@/components/workspace/workspace-avatar";
-import { WorkspaceButton } from "@/components/workspace/workspace-button";
-import { WorkspaceListGroup, WorkspaceListRow } from "@/components/workspace/workspace-list-row";
+import { WorkspaceIconTile } from "@/components/workspace/workspace-icon-tile";
+import { WorkspaceListGroup, WorkspaceListRow, WorkspacePressableRow } from "@/components/workspace/workspace-list-row";
 import { WorkspaceLoadingRegion } from "@/components/workspace/workspace-loading";
-import { SkelterListRows, type ListRow } from "@/features/workspace/domain-list-screen";
+import { RiseIn } from "@/components/workspace/workspace-motion";
+import { SkelterListRows } from "@/features/workspace/domain-list-screen";
+import type { ListRow } from "@/features/workspace/domain-row";
 import { useApi, useApiQuery } from "@/runtime/api-hooks";
 import type { AppFailure } from "@/errors";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, shadows, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 /** A query-backed list body for the portal screens. */
 export const PortalListBody = ({
@@ -41,27 +44,29 @@ export const PortalListBody = ({
     return <WorkspaceEmptyState message="Nothing here yet." title={emptyTitle} />;
   }
   return (
-    <WorkspaceLoadingRegion isLoading={list.isPending} label={`Loading ${emptyTitle}`}>
-      <SkelterListRows hasSkeleton={list.isPending} isLoading={list.isPending} rows={displayRows} />
-    </WorkspaceLoadingRegion>
+    <RiseIn>
+      <WorkspaceLoadingRegion isLoading={list.isPending} label={`Loading ${emptyTitle}`}>
+        <SkelterListRows hasSkeleton={list.isPending} isLoading={list.isPending} rows={displayRows} />
+      </WorkspaceLoadingRegion>
+    </RiseIn>
   );
 };
 
 /** Typical-length rows so Skelter sizes its bones like real portal rows. */
 const SKELETON_ROWS: readonly ListRow[] = [
-  { id: "skeleton-portal-1", subtitle: "Website relaunch · Awaiting review", title: "Checkout button overlaps footer" },
-  { id: "skeleton-portal-2", subtitle: "Website relaunch · In progress", title: "Pricing table misaligned on iPad" },
-  { id: "skeleton-portal-3", subtitle: "Customer portal · Open", title: "Invoice PDF shows wrong due date" },
+  { id: "skeleton-portal-1", mark: { icon: "Bug", kind: "icon" }, subtitle: "Website relaunch · Awaiting review", title: "Checkout button overlaps footer" },
+  { id: "skeleton-portal-2", mark: { icon: "Bug", kind: "icon" }, subtitle: "Website relaunch · In progress", title: "Pricing table misaligned on iPad" },
+  { id: "skeleton-portal-3", mark: { icon: "Bug", kind: "icon" }, subtitle: "Customer portal · Open", title: "Invoice PDF shows wrong due date" },
 ];
 
 /** The portal account screen: identity card and sign-out. */
 export const PortalAccountBody = ({
-  email,
+  detail,
   name,
   onOpenNotifications,
   onSignOut,
 }: {
-  readonly email: string;
+  readonly detail: string;
   readonly name: string;
   readonly onOpenNotifications?: () => void;
   readonly onSignOut: () => void;
@@ -74,23 +79,30 @@ export const PortalAccountBody = ({
       <View
         style={[
           styles.card,
-          { backgroundColor: palette.surface, boxShadow: (isDark ? shadows.dark : shadows.light).card },
+          { backgroundColor: palette.surface },
         ]}
       >
         <WorkspaceAvatar name={name} size={48} />
         <View style={styles.identity}>
           <Text style={[typeStyle("lg", { weight: 600 }), { color: palette.text }]}>{name}</Text>
-          <Text style={[typeStyle("sm"), { color: palette.text3 }]}>{email}</Text>
+          <Text style={[typeStyle("sm"), { color: palette.text2 }]}>{detail}</Text>
         </View>
       </View>
       {onOpenNotifications === undefined ? null : (
         <WorkspaceListGroup>
-          <WorkspaceListRow onPress={onOpenNotifications} title="Notifications" />
+          <WorkspaceListRow
+            leading={<WorkspaceIconTile>{(color) => <Bell color={color} size={20} />}</WorkspaceIconTile>}
+            onPress={onOpenNotifications}
+            title="Notifications"
+          />
         </WorkspaceListGroup>
       )}
-      <WorkspaceButton onPress={onSignOut} variant="secondary">
-        Sign out
-      </WorkspaceButton>
+      <WorkspaceListGroup>
+        <WorkspacePressableRow onPress={onSignOut}>
+          <WorkspaceIconTile tone="red">{(color) => <SignOut color={color} size={20} />}</WorkspaceIconTile>
+          <Text style={[typeStyle("md"), { color: palette.red }]}>Sign out</Text>
+        </WorkspacePressableRow>
+      </WorkspaceListGroup>
     </View>
   );
 };

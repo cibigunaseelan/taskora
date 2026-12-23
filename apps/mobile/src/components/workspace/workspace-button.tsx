@@ -4,12 +4,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { AnimatedPressable, usePressScale } from "@/components/workspace/workspace-press-scale";
 import { useTheme } from "@/theme/theme-provider";
 import { FONT_SCALE_CAP, typeStyle } from "@/theme/type-scale";
-import { radii, spacing, theme } from "@/theme/tokens.generated";
+import { radii, spacing, theme } from "@/theme/native-theme";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
-const MIN_TOUCH_TARGET = 44;
+const MIN_TOUCH_TARGET = 48;
 /** Optical nudge: the icon side of a button takes 2pt less padding. */
 const ICON_SIDE_TRIM = 2;
 
@@ -29,9 +29,9 @@ const colorsFor = (variant: ButtonVariant, isDark: boolean) => {
     case "danger":
       return { background: palette.red, text: palette.onAccent };
     case "ghost":
-      return { background: "transparent", text: palette.text };
+      return { background: "transparent", text: palette.accent };
     case "secondary":
-      return { background: palette.surface3, text: palette.text };
+      return { background: palette.accentSoft, text: palette.accent };
     case "primary":
     default:
       return { background: palette.accent, text: palette.onAccent };
@@ -52,7 +52,7 @@ export const WorkspaceButton = ({
 }: WorkspaceButtonProps) => {
   const { isDark } = useTheme();
   const colors = colorsFor(variant, isDark);
-  const label = typeStyle(size === "lg" ? "md" : "sm", { weight: 500 });
+  const label = typeStyle(size === "lg" ? "md" : "sm", { weight: 600 });
   const press = usePressScale(disabled);
   const padding = horizontalPaddingFor(size);
 
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_TARGET,
   },
   large: {
-    minHeight: 48,
+    minHeight: 52,
   },
   medium: {
     minHeight: MIN_TOUCH_TARGET,

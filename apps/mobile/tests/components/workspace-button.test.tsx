@@ -39,16 +39,16 @@ it("styles the primary variant with the accent color per theme", async () => {
   });
   const darkBackground = JSON.stringify(screen.getByRole("button").props.style);
 
-  expect(lightBackground).toContain("#4b5bd6");
-  expect(darkBackground).toContain("#8e9af3");
+  expect(lightBackground).toContain("#5856d6");
+  expect(darkBackground).toContain("#7d7aff");
 });
 
-it("keeps a 44pt minimum touch target", async () => {
+it("keeps a 48pt minimum touch target", async () => {
   await renderWithTheme(<WorkspaceButton size="sm">Small</WorkspaceButton>);
 
   const style = JSON.stringify(screen.getByRole("button", { name: "Small" }).props.style);
 
-  expect(style).toContain("44");
+  expect(style).toContain('"minHeight":48');
 });
 
 it("renders the icon button with a required label and no text", async () => {

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { spacing, theme } from "@/theme/tokens.generated";
+import { spacing, theme } from "@/theme/native-theme";
 
 export interface WorkspaceFieldProps {
   readonly children: ReactNode;
@@ -27,7 +27,7 @@ export const WorkspaceField = ({ children, hint, label }: WorkspaceFieldProps) =
 
   return (
     <View style={styles.stack}>
-      <Text style={[typeStyle("sm", { weight: 500 }), { color: palette.text }]}>{label}</Text>
+      <Text style={[typeStyle("sm", { weight: 500 }), styles.label, { color: palette.text2 }]}>{label}</Text>
       {cloneChildWithLabel(children, label)}
       {hint === undefined ? null : (
         <Text style={[typeStyle("xs"), { color: palette.text3 }]}>{hint}</Text>
@@ -37,7 +37,10 @@ export const WorkspaceField = ({ children, hint, label }: WorkspaceFieldProps) =
 };
 
 const styles = StyleSheet.create({
+  label: {
+    paddingHorizontal: spacing.s4,
+  },
   stack: {
-    gap: spacing.s1,
+    gap: spacing.s2,
   },
 });

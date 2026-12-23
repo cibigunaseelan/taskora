@@ -4,10 +4,10 @@ import { X } from "phosphor-react-native";
 
 import { useBottomInset } from "@/components/workspace/use-bottom-inset";
 import { usePrefersReducedMotion } from "@/components/workspace/workspace-reveal-gate";
-import { appMotion } from "@/theme/motion";
+import { appMotion, springs } from "@/theme/motion";
 import { useTheme } from "@/theme/theme-provider";
 import { typeStyle } from "@/theme/type-scale";
-import { radii, shadows, spacing, theme } from "@/theme/tokens.generated";
+import { radii, shadows, spacing, theme } from "@/theme/native-theme";
 
 export interface WorkspaceUndoToastProps {
   readonly actionLabel?: string;
@@ -17,15 +17,12 @@ export interface WorkspaceUndoToastProps {
   readonly visible: boolean;
 }
 
-const ENTER_DURATION = 200;
-/** Exits run shorter than enters. */
-const EXIT_DURATION = 150;
 /** A queued message replacing the current one fades its text in. */
 const SWAP_DURATION = 150;
-const ENTER_OFFSET = 16;
+const ENTER_OFFSET = 24;
 const TOAST_EASING = Easing.bezier(...appMotion.bezier.standard);
-/** Gap between the toast and the bottom safe area (home indicator). */
-const TOAST_BOTTOM_GAP = 24;
+/** Gap above the bottom safe area; clears the floating tab bar. */
+const TOAST_BOTTOM_GAP = 96;
 const MIN_TOUCH_TARGET = 44;
 const DISMISS_ICON_SIZE = 16;
 /** Grows the 16pt dismiss icon's touch area to 44pt. */
@@ -54,9 +51,9 @@ const useToastMotion = (message: string, visible: boolean) => {
     if (!rendered) {
       return;
     }
-    const animation = Animated.timing(progress, {
-      duration: visible ? ENTER_DURATION : EXIT_DURATION,
-      easing: TOAST_EASING,
+    const animation = Animated.spring(progress, {
+      ...springs.settle,
+      overshootClamping: true,
       toValue: visible ? 1 : 0,
       useNativeDriver: true,
     });
@@ -132,7 +129,7 @@ export const WorkspaceUndoToast = ({
       style={[
         styles.toast,
         {
-          backgroundColor: isDark ? theme.dark.surface3 : theme.light.text,
+          backgroundColor: theme.dark.surface2,
           bottom: bottomInset + TOAST_BOTTOM_GAP,
           boxShadow: (isDark ? shadows.dark : shadows.light).pop,
         },
@@ -143,7 +140,7 @@ export const WorkspaceUndoToast = ({
         accessibilityRole="alert"
         style={[
           typeStyle("sm"),
-          { color: isDark ? theme.dark.text : theme.light.textInv, flex: 1, opacity: textOpacity },
+          { color: theme.dark.text, flex: 1, opacity: textOpacity },
         ]}
       >
         {shownMessage}
@@ -158,7 +155,7 @@ export const WorkspaceUndoToast = ({
           <Text
             style={[
               typeStyle("sm", { weight: 600 }),
-              { color: isDark ? theme.dark.accent : theme.light.accent },
+              { color: theme.dark.accent },
             ]}
           >
             {actionLabel}
@@ -172,7 +169,7 @@ export const WorkspaceUndoToast = ({
         onPress={onClose}
         style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       >
-        <X color={isDark ? theme.dark.text3 : theme.light.textInv} size={DISMISS_ICON_SIZE} weight="bold" />
+        <X color={theme.dark.text3} size={DISMISS_ICON_SIZE} weight="bold" />
       </Pressable>
     </Animated.View>
   );

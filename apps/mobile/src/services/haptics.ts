@@ -9,6 +9,8 @@ export class Haptics extends Context.Service<
   {
     /** A light impact: small confirmations, toggles. */
     readonly light: Effect.Effect<void>;
+    /** A selection tick: a tab, segment or filter changed. */
+    readonly selection: Effect.Effect<void>;
     /** A medium impact: completing a move or submit. */
     readonly medium: Effect.Effect<void>;
     /** A success notification: a write landed. */
@@ -37,6 +39,7 @@ export const makeHapticsStub = (): Layer.Layer<Haptics> =>
         });
       return Haptics.of({
         light: fire("light"),
+        selection: fire("selection"),
         medium: fire("medium"),
         success: fire("success"),
         warning: fire("warning"),
@@ -54,6 +57,7 @@ export const HapticsLive: Layer.Layer<Haptics> = Layer.effect(
       Effect.asVoid(Effect.promise(() => run()));
     return Haptics.of({
       light: fire(() => native.impactAsync(native.ImpactFeedbackStyle.Light)),
+      selection: fire(() => native.selectionAsync()),
       medium: fire(() => native.impactAsync(native.ImpactFeedbackStyle.Medium)),
       success: fire(() => native.notificationAsync(native.NotificationFeedbackType.Success)),
       warning: fire(() => native.notificationAsync(native.NotificationFeedbackType.Warning)),

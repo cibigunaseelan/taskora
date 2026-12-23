@@ -1,7 +1,8 @@
 import { Effect } from "effect";
 
 import type { AppFailure } from "@/errors";
-import type { ListRow } from "@/features/workspace/domain-list-screen";
+import { countOf, dayLabel, sentenceCase } from "@/features/workspace/display-text";
+import type { ListRow } from "@/features/workspace/domain-row";
 import type { MobileClient } from "@api/client";
 import type { MobileApi } from "@/services/mobile-api";
 
@@ -105,7 +106,8 @@ export const myTimeProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listMyTime({ query: {} })), (page) =>
     rows(page.entries, (entry) => ({
       id: entry.id,
-      subtitle: `${entry.workDate} · ${entry.taskReference} · ${hoursOf(entry.minutes)}h`,
+      mark: { icon: "Clock", kind: "icon" },
+      subtitle: `${dayLabel(entry.workDate)} · ${entry.taskReference} · ${hoursOf(entry.minutes)}h`,
       title: entry.taskTitle,
     })),
   );
@@ -121,7 +123,8 @@ export const workloadProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listWorkload()), (page) =>
     rows(page.people, (person) => ({
       id: person.userId,
-      subtitle: `${openTasksOf(person)} open tasks · peak ${person.peakLoadHours}h a week`,
+      mark: { kind: "avatar" },
+      subtitle: `${countOf(openTasksOf(person), "open task")} · peak ${person.peakLoadHours}h a week`,
       title: person.name,
     })),
   );
@@ -135,6 +138,8 @@ export const budgetsProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listBudgets({ query: {} })), (page) =>
     rows(page.items, (budget) => ({
       id: budget.projectId,
+      mark: { icon: "Gauge", kind: "icon" },
+      progress: budget.budgetMinutes === 0 ? 0 : budget.spentMinutes / budget.budgetMinutes,
       subtitle: `${hoursOf(budget.spentMinutes)} of ${hoursOf(budget.budgetMinutes)} hours billed`,
       title: budget.projectName,
     })),
@@ -156,7 +161,8 @@ export const filesProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listFiles({ query: {} })), (page) =>
     rows(page.items, (file) => ({
       id: file.id,
-      subtitle: `${file.projectName} · ${sizeLabelOf(file.sizeBytes)} · ${file.copyState}`,
+      mark: { icon: "Files", kind: "icon" },
+      subtitle: `${file.projectName} · ${sizeLabelOf(file.sizeBytes)} · ${sentenceCase(file.copyState)}`,
       title: file.originalName,
     })),
   );
@@ -166,7 +172,8 @@ export const membersProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listMembers({ query: {} })), (page) =>
     rows(page.items, (member) => ({
       id: member.id,
-      subtitle: `${member.employeeId} · ${member.role}${member.teamName === null ? "" : ` · ${member.teamName}`}`,
+      mark: { kind: "avatar" },
+      subtitle: `${member.employeeId} · ${sentenceCase(member.role)}${member.teamName === null ? "" : ` · ${member.teamName}`}`,
       title: member.name,
     })),
   );
@@ -176,7 +183,8 @@ export const teamsProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listTeams({ query: {} })), (page) =>
     rows(page.items, (team) => ({
       id: team.id,
-      subtitle: `${team.memberCount} members`,
+      mark: { icon: "UsersThree", kind: "icon" },
+      subtitle: countOf(team.memberCount, "member"),
       title: team.name,
     })),
   );
@@ -186,7 +194,8 @@ export const clientsProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listClientCompanies({ query: {} })), (page) =>
     rows(page.items, (company) => ({
       id: company.id,
-      subtitle: `${company.projectCount} projects · ${company.openBugCount} open bugs${company.active ? "" : " · inactive"}`,
+      mark: { icon: "Buildings", kind: "icon", tone: company.active ? "accent" : "neutral" },
+      subtitle: `${countOf(company.projectCount, "project")} · ${countOf(company.openBugCount, "open bug")}${company.active ? "" : " · Inactive"}`,
       title: company.name,
     })),
   );
@@ -196,8 +205,9 @@ export const activityProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listActivity({ query: {} })), (page) =>
     rows(page.items, (item) => ({
       id: item.id,
-      subtitle: `${item.actorName} · ${item.createdAt.slice(0, 10)}`,
-      title: `${item.action.replaceAll("_", " ")}${item.taskTitle ?? item.projectName ? `: ${item.taskTitle ?? item.projectName}` : ""}`,
+      mark: { icon: "Pulse", kind: "icon" },
+      subtitle: `${item.actorName} · ${dayLabel(item.createdAt)}`,
+      title: `${sentenceCase(item.action)}${item.taskTitle ?? item.projectName ? `: ${item.taskTitle ?? item.projectName}` : ""}`,
     })),
   );
 
@@ -207,7 +217,8 @@ export const favoritesProgram = (api: Api) =>
     rows(page.items, (item) => ({
       id: item.id,
       kind: item.kind,
-      subtitle: item.subtitle ?? item.kind,
+      mark: { icon: "Star", kind: "icon", tone: "amber" },
+      subtitle: item.subtitle ?? sentenceCase(item.kind),
       title: item.title,
     })),
   );
@@ -217,7 +228,8 @@ export const archiveProgram = (api: Api) =>
   Effect.map(call(api, (client) => client.listArchive({ query: {} })), (page) =>
     rows(page.items, (item) => ({
       id: item.id,
-      subtitle: `${item.kind} · archived ${item.archivedAt.slice(0, 10)}`,
+      mark: { icon: "Archive", kind: "icon", tone: "neutral" },
+      subtitle: `${sentenceCase(item.kind)} · Archived ${dayLabel(item.archivedAt)}`,
       title: item.title,
     })),
   );
@@ -242,6 +254,12 @@ export const searchProgram = (api: Api, query: string) =>
             title: project.name,
           })),
         ],
-        (hit) => ({ id: hit.id, kind: hit.kind, subtitle: hit.subtitle, title: hit.title }),
+        (hit) => ({
+          id: hit.id,
+          kind: hit.kind,
+          mark: { icon: hit.kind === "task" ? "CheckCircle" : "FolderOpen", kind: "icon" },
+          subtitle: hit.subtitle,
+          title: hit.title,
+        }),
       ),
   );

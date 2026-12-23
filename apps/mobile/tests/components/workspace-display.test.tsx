@@ -80,7 +80,7 @@ it("runs the undo action and dismisses the toast", async () => {
   expect(events).toEqual(["undo", "close"]);
 });
 
-it("makes a pressable chip a 44pt target that reports its state", async () => {
+it("makes a pressable chip a 48pt target that reports its state", async () => {
   let pressed = 0;
   const user = userEvent.setup();
   await renderWithTheme(
@@ -89,8 +89,8 @@ it("makes a pressable chip a 44pt target that reports its state", async () => {
 
   const chip = screen.getByRole("tab", { name: "Unread" });
   expect(chip.props.accessibilityState.selected).toBe(true);
-  // 28pt chip + 8 + 8 of vertical slop = 44pt.
-  expect(chip.props.hitSlop).toMatchObject({ bottom: 8, top: 8 });
+  // 36pt chip + 6 + 6 of vertical slop = 48pt.
+  expect(chip.props.hitSlop).toMatchObject({ bottom: 6, top: 6 });
   expect(screen.getByText("Unread").props.maxFontSizeMultiplier).toBe(FONT_SCALE_CAP);
 
   await user.press(chip);
@@ -98,11 +98,11 @@ it("makes a pressable chip a 44pt target that reports its state", async () => {
   expect(pressed).toBe(1);
 });
 
-it("gives the chip remove icon a 44pt touch target", async () => {
+it("gives the chip remove icon a 48pt touch target", async () => {
   await renderWithTheme(<WorkspaceChip label="design" onRemove={() => undefined} />);
 
-  // 12pt icon + 16 of slop on each side = 44pt.
-  expect(screen.getByRole("button", { name: "Remove design" }).props.hitSlop).toBe(16);
+  // 12pt icon + 18 of slop on each side = 48pt.
+  expect(screen.getByRole("button", { name: "Remove design" }).props.hitSlop).toBe(18);
 });
 
 it("lifts the toast above the bottom safe area and grows its buttons to 44pt", async () => {
@@ -118,7 +118,7 @@ it("lifts the toast above the bottom safe area and grows its buttons to 44pt", a
     toast = toast.parent;
   }
   const toastStyle = StyleSheet.flatten(toast?.props.style);
-  expect(toastStyle).toMatchObject({ bottom: 58 });
+  expect(toastStyle).toMatchObject({ bottom: 130 });
   expect(toastStyle.elevation).toBeUndefined();
   expect(screen.getByRole("button", { name: "Dismiss" }).props.hitSlop).toBe(14);
   expect(screen.getByRole("button", { name: "Undo" }).props.hitSlop).toMatchObject({ bottom: 12, top: 12 });

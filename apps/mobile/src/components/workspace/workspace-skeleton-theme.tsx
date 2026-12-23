@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { SkeletonTheme } from "react-zero-skeleton";
 
 import { useTheme } from "@/theme/theme-provider";
-import { theme } from "@/theme/tokens.generated";
+import { theme } from "@/theme/native-theme";
 
 /**
  * Colors every Skelter bone from the active palette instead of the library's

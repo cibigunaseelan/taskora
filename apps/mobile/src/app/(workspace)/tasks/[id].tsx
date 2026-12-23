@@ -3,6 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 
 import { WorkspaceEmptyState } from "@/components/workspace/workspace-empty-state";
 import { WorkspaceErrorState } from "@/components/workspace/workspace-error-state";
+import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { TaskDetailScreen, type TaskDetailModel } from "@/features/tasks/task-screens";
 import { getTaskContext, type MobileTaskContext } from "@/features/tasks/queries";
 import { useApi, useApiQuery, useKeys } from "@/runtime/api-hooks";
@@ -54,17 +55,29 @@ export default function TaskDetailRoute() {
 
   // Only a missing id is an incomplete link; a null api/keys is a session still restoring.
   if (id.length === 0) {
-    return <WorkspaceEmptyState message="This task link is incomplete." title="No task" />;
+    return (
+      <WorkspaceScreen title="Task">
+        <WorkspaceEmptyState message="This task link is incomplete." title="No task" />
+      </WorkspaceScreen>
+    );
   }
   // A cached task stays on screen when a background refresh fails.
   if (task.error !== null && task.data === undefined) {
-    return <WorkspaceErrorState failure={task.error} onRetry={() => void task.refetch()} />;
+    return (
+      <WorkspaceScreen title="Task">
+        <WorkspaceErrorState failure={task.error} onRetry={() => void task.refetch()} />
+      </WorkspaceScreen>
+    );
   }
 
   const isLoading = api === null || keys === null || task.isPending;
   const detail = task.data ?? null;
   if (!isLoading && detail === null) {
-    return <WorkspaceEmptyState message="This task no longer exists." title="No task" />;
+    return (
+      <WorkspaceScreen title="Task">
+        <WorkspaceEmptyState message="This task no longer exists." title="No task" />
+      </WorkspaceScreen>
+    );
   }
 
   return (

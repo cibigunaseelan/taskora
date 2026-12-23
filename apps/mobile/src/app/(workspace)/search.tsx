@@ -2,7 +2,8 @@ import { Effect } from "effect";
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
 
-import { SearchScreen, type ListRow } from "@/features/workspace/domain-list-screen";
+import { SearchScreen } from "@/features/workspace/domain-list-screen";
+import type { ListRow } from "@/features/workspace/domain-row";
 import { searchProgram } from "@/features/workspace/domain-queries";
 import { useApi } from "@/runtime/api-hooks";
 
