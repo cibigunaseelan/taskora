@@ -28,6 +28,14 @@ const barDates = async (page: Page, title: string) => {
   return { due, start };
 };
 
+// A move shows at once but is only stored when the server answers, and the page
+// announces it then. Reloading or leaving earlier can cancel the save.
+const expectMoveSaved = async (page: Page, title: string) => {
+  await expect(
+    page.locator("output").filter({ hasText: `${title} moved to` })
+  ).toBeVisible({ timeout: 15_000 });
+};
+
 // The first movable bar whose task title appears once (bug and intake tasks are
 // managed from the Bugs workspace). Seed tasks share titles and start
 // dates, so a bar found by position or title could be a different task after a move.
@@ -190,11 +198,7 @@ test.describe("scheduling", () => {
     await page.keyboard.press("ArrowRight");
     const moved = await barDates(page, title);
     expect(moved.due).not.toBe(original.due);
-    await expect(
-      page.locator("output").filter({ hasText: "moved to" })
-    ).toBeVisible({
-      timeout: 15_000,
-    });
+    await expectMoveSaved(page, title);
 
     await page.reload();
     await page.waitForLoadState("networkidle");
@@ -216,6 +220,7 @@ test.describe("scheduling", () => {
       const restored = await barDates(page, title);
       expect(restored.due).toBe(original.due);
     }).toPass({ timeout: 30_000 });
+    await expectMoveSaved(page, title);
     await page.reload();
     await page.waitForLoadState("networkidle");
     const finalDates = await barDates(page, title);
@@ -251,6 +256,7 @@ test.describe("scheduling", () => {
       const after = await barDates(page, title);
       expect(after.due).not.toBe(original.due);
     }).toPass({ timeout: 15_000 });
+    await expectMoveSaved(page, title);
     await page.reload();
     await page.waitForLoadState("networkidle");
     const reloaded = await barDates(page, title);
@@ -275,5 +281,6 @@ test.describe("scheduling", () => {
       const restored = await barDates(page, title);
       expect(restored.due).toBe(original.due);
     }).toPass({ timeout: 15_000 });
+    await expectMoveSaved(page, title);
   });
 });
